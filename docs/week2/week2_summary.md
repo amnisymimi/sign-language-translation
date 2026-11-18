@@ -2,7 +2,7 @@
 
 **Issue:** #6 [Week 2][Person 3] Hand-Only Baseline
 
-**Status:** Done. A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on real NIKL hand features from Person 1, and scored once on the held-out test signer. The planned sentence-translation baseline (GRU + attention, Week 1 design) is implemented and passed its overfit check, but has not had a full training run yet.
+**Status:** A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on real NIKL hand features from Person 1, and scored once on the held-out test signer. The planned sentence-translation baseline (GRU + attention, Week 1 design) is implemented and passed its overfit check, but has not had a full training run yet.
 
 **Notebook:** `P3_week2_hand_ctc_baseline.ipynb`
 
