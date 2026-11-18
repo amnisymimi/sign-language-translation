@@ -1,0 +1,1904 @@
+[
+  {
+    "sample_id": "SXPAKOKS220768450",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되는 거죠?",
+    "reference": "우선 방문은 언제가 편하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220768550",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 진짜 다행이네요 더 늦어질까봐 걱정했거든요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220768650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "홈페이지에서 개인정보 처리방침 및 취급방침을 확인해 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220768750",
+    "prediction": "네 고객님 저희 쇼핑몰 이용하시면 되나요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 고객님 정보확인을 빠르게 도와드리기 위해서입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220768850",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "곧 겨울이라서 추운데 빨리 좀 고쳐주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220768950",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "청소한 적이 없는데 자꾸 그러면 점검을 받으셔야 될 거 같아요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220769050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "최근에 청소한 적이 없어서 그런거 아닌가 해서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220769150",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 되나요?",
+    "reference": "네 급수 연결과 급수 밸브가 열려있는지도 확인 부탁 드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220769250",
+    "prediction": "네 고객님 어떤 문의이신지요",
+    "reference": "네 고생하셨어요 수고하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220769350",
+    "prediction": "네 안녕하세요 무얼 도와드릴까요?",
+    "reference": "반가워요 고객님 뭘 도와드리면 될까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220811350",
+    "prediction": "안녕하세요 고객만족센터입니다 어떤 일로 오셨나요? 오늘도 행복한 하루 보내시길 바랍니다 감사합니다",
+    "reference": "상품에 따라서 국제발송하는 경우는 배송비가 상품 가격을 넘을 수도 있거든요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220811550",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "구매하신 영수증과 보증서 갖고 계신가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220811650",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "그래서 접수가 제대로 됐는지 한 번 여쭤보려고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220811750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "저희가 오늘 바로 택배사에 빠르게 수거될 수 있도록 요청하겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220811850",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "그럼 어떻게 해요 그래도 작동이 제대로 안 되잖아요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812050",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "네 안녕하세요 수고 많으십니다 궁금한 점이 있어서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812150",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "방문 해주셔서 감사합니다 무엇을 도와드릴까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "고객님이 결제하신 수단이 어떻게 되실까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812450",
+    "prediction": "네 안녕하세요 무얼 도와드릴까요?",
+    "reference": "고객님 안녕하세요 무엇을 도와드릴까요 이쪽으로 오시겠어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812550",
+    "prediction": "네 고객님 이 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "각각 세 세트 세 개 주문하셔서 총 아홉 개 구매하신 거 맞으세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "환불처리 바로 되는 거예요 궁금하네요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "불편하시겠지만 상품수령 후 다시 반품을 신청하여 주시기 바랍니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "네 고객님 아직 쇼핑몰 사이트에서 반품신청은 안 하신 상태이신가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220812950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "제가 실수로 스펠링 하나를 틀렸더라구요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813050",
+    "prediction": "네 고객님 회원 탈퇴 시 꼭 기간이 지난 후 5일 이내에 대해 안내해 드리겠습니다",
+    "reference": "고객님 제가 어제 안내해드렸던 분이신 거 같은데요 혹시 업체 쪽이랑 연락해 보셨나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "상품을 받았는데 한 쪽이 깨져서 왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813250",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "교환 및 환불은 언제까지 되나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813450",
+    "prediction": "네 안녕하세요 무엇을 도와드릴까요?",
+    "reference": "안녕하셔요 뭣을 도울까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813650",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "제가 사흘 전에 구매한 옷을 반품하고 싶어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "본인 계좌로만 환불해드릴 수 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "사이트에 적혀 있나요 못 봤는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220813950",
+    "prediction": "네 고객님 이벤트 관련 문의드려요 고객님",
+    "reference": "그리고 문 앞에 놔둬주시면 기사님께서 회수해주실 겁니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 문의하신 내용에 답변 드릴게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814150",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불 받을 수 있나요?",
+    "reference": "네 고객님 환불 접수해드렸습니다 담당 기사가 전화 후 방문할 겁니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814250",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "네 제품을 받긴 했는데 필요가 없을 것 같아서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "환불은 어떻게 받나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 고객님 육안으로 구분이 가능한가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814550",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 환불 받을 수 있나요?",
+    "reference": "반품은 저희 부서 담당이 아니여서 앞쪽에 적어주시면 전달해 드리겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814650",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되는 거죠?",
+    "reference": "네 문의하신 내용에 답변을 드리겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "그러면 제가 뭔가를 잘못한 것은 아니죠?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 체크카드로 결제했어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220814950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 고객님 잠시만요 확인해보겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815050",
+    "prediction": "네 고객님 상품 구매 후 환불 받으실 수 있는 거죠?",
+    "reference": "일단은 전체 상품을 포장해 주셔야 되십니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815150",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "반품은 어떻게 진행되나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "그러셨어요? 고객님 구매해 주셔서 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815350",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "네 고객님 상품 수거 후 검수 과정까지 거치면 환불되세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815450",
+    "prediction": "네 감사합니다 고객님 안녕하세요 무엇을 도와드릴까요?",
+    "reference": "네 적어주시면 감사하겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815550",
+    "prediction": "네 고객님 어서 오세요 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "네 페어링이 잘 안 돼서 겨우 했는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815650",
+    "prediction": "네 고객님 저희 쇼핑몰 이용하시면 되나요? 고객님",
+    "reference": "맞습니다 고객님 시월 초에 구매하셨어요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815750",
+    "prediction": "네 고객님 저희 쇼핑몰 이용 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "네 삼 개월 지나시면 가지고 계신 운송장은 폐기하시면 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815850",
+    "prediction": "네 고객님 어서 오세요 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "상품에 이상이 있을 경우는 택배비 무상으로 진행해 드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220815950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "그럼 환불이 가능한가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816050",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 취소 가능하십니다",
+    "reference": "해당 상품 어제 출고가 되어버린 부분이라서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816150",
+    "prediction": "네 고객님 저희 쇼핑몰 이용하시면 되시길 바랍니다 감사합니다",
+    "reference": "제가 포인트를 사용하여 결제 후 주문 취소했는요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "그 때 낸 선납금을 환불받고 싶습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816350",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "제가 마스크를 주문했는데 스트랩만 받을 수 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "예 말씀 감사해요 안녕히 계셔요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816550",
+    "prediction": "네 알겠습니다 수고하세요",
+    "reference": "네 괜찮아요 없습니다 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "안녕하세요 제가 어제 상품을 구매했는데 제품 옵션 변경이 가능할까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816750",
+    "prediction": "네 고객님 상품 교환 신청하시면 됩니다 고객님",
+    "reference": "그럼 남은 하루도 좋은 일만 가득하시길 바라겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816850",
+    "prediction": "네 안녕하세요 제가 여기 있습니다 고객님 어떤 걸 도와드릴까요?",
+    "reference": "오늘도 행복한 하루 되세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220816950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 알겠습니다 취소할게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "제주도와 도서산간 지역은 추가 비용이 발생됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817150",
+    "prediction": "네 고객님 저희 쇼핑몰 이용 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "그러면 이제 거기에 고객님께서 블랙으로 되어 있으면요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 그래요 물어보세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817350",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "안녕하세요 저희 협력사인데 제품 관련해서 문의 드리려고 하는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 수고 많으십니다 뭐 좀 여쭤볼게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817650",
+    "prediction": "네 고객님 상품 구매 시 추가 보내시고 안녕히 가십시오",
+    "reference": "네 동일한 제품으로 받고 싶어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817750",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "그 후로 아무 연락이 없는데 시계 어떻게 된 거예요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817850",
+    "prediction": "네 안녕하세요 무엇을 도와드릴까요?",
+    "reference": "네 고객님 불편드려 정말 죄송합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220817950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "고객님 우선 불편을 드려 정말 죄송합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220818050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "주문일과 취소일이 동일하면 당일 취소가 되나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220818150",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "그 경우에는 상품 상세 페이지를 참고해 주시면 되는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220818250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "예 수고가 많으십니다 제가 질문 사항이 있는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220818350",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 취소 가능하십니다",
+    "reference": "제가 반품 진행상황을 확인해 보겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220831150",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "더 자세한 내용은 고객센터 내의 교환 환불 규정을 확인하시면 되십니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220834350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "그러시면 반품 진행 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220867250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 제가 이메일을 확인했는데 없어서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220870150",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "아뇨 그럼 어제 구매했으니까 이벤트 참여는 된 거죠",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 어떤 문의십니까? 편하게 말씀해 주십시오",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872450",
+    "prediction": "네 알겠습니다 그럼 수고하세요",
+    "reference": "어디서 어떻게 하면 할 수 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872550",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "혹시 제가 작성한 리뷰는 어디서 확인 가능한가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872650",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "경품 이벤트라고요? 제가 물건을 산 기억이 없는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872750",
+    "prediction": "네 안녕하세요 무얼 도와드릴까요?",
+    "reference": "안녕하십니까? 무얼 도와드릴까요 고객님?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872850",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 취소 가능하십니다",
+    "reference": "구매 사은품 이벤트 신청은 어떻게 하나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220872950",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "다섯 명을 선정해서 선물을 드리는 이벤트입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873050",
+    "prediction": "네 고객님 회원 탈퇴 시 포인트 적립 및 이벤트 관련 문의드려요",
+    "reference": "네 수령 확인을 해주시면 일주일 내로 같은 상품을 하나 더 배송해 드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "예 알았습니다 답변 감사합니다 수고하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "반갑습니다 좋은 오후입니다 무엇을 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "어서 오세요 무엇을 도와드릴까요? 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873450",
+    "prediction": "네 안녕하세요 제가 여기 있습니다",
+    "reference": "안녕하십니까 반갑습니다 무얼 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "가로 오십 센티 세로 육십 센티입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873750",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "네 총 십사 만 오천 원어치 샀는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873850",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 일로 오셨나요?",
+    "reference": "안녕하세요 좋은 아침입니다 무엇을 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220873950",
+    "prediction": "네 감사합니다 안녕하세요 무엇을 도와드릴까요?",
+    "reference": "죄송합니다 고객님 그 점은 양해 부탁드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874050",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "네 안녕하세요 제가 궁금한 게 있어가지고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "그래요? 그래서 그렇게 다르게 보이는 거군요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 알겠습니다 친절한 응대 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874350",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 저희 관할이 아니어서 여기에선 도움을 드릴 수가 없어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874450",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되나요?",
+    "reference": "모이질 못하잖아요 그래서 전체취소를 받으려고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874550",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "알겠습니다 좋은 정보 감사합니다 도움이 되었어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "그래요? 그러면 제가 사십 오만 원 이상 결제했는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874750",
+    "prediction": "네 고객님 저희 쇼핑몰 이용하시면 되나요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 홈퍼니싱 워크숍이요 그리고 또 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "고객님 어서 오세요 뭘 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220874950",
+    "prediction": "네 안녕하세요 제가 여기 있습니다 수고하세요",
+    "reference": "네 감사합니다 언제든지 찾아주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878250",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "네 고객님 이벤트 상품에 한해서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878350",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "예 안녕하세요 여쭤볼 게 있어서 찾아왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878550",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "저희 포인트가 이제 천 포인트 이상 보유하시면 사용이 가능하신데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "제가 처음에 적은 주소 말고 상품 수령지를 바꾸고 하고 싶어서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "입금 마감 익일에 경품이 배송됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "그러시면 매장 내 레스토랑에서 사용 가능하십니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220878950",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "구입한 모든 고객들 전원에게 증정하는 건가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220898750",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불 받을 수 있나요?",
+    "reference": "반갑습니다 최선을 다하는 상담원입니다 무엇을 도와드릴까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220898850",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "혹시나 저희 쇼핑몰에서 산 상품이 비싼 경우 그 차액을 마일리지로 보상해 드려요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220898950",
+    "prediction": "네 알겠습니다 감사합니다 수고하세요",
+    "reference": "좋은 저녁 되시고 안녕히 가십시오",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220899250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 고객님 마일리지 사용법에 대해 알려드리겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220899750",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되나요?",
+    "reference": "굉장히 다양한 할인 혜택이 존재하는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220899850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "아 그 외에 따로 주의해야 할 것이 있나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220905550",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "최선을 다하겠습니다 어떤 문의사항이 있으신가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220905650",
+    "prediction": "네 안녕하세요 제가 여기 있는 상품의 경우 환불이 안 되는 거죠?",
+    "reference": "네 안녕하세요 뭐 좀 문의하려고 찾아왔어요 지금 문의 가능한가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220905750",
+    "prediction": "네 알겠습니다 그럼 수고하세요",
+    "reference": "네 어떤 궁금한점 때문에 찾아 주셨나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220905850",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "최고의 행복을 드리는 고객만족센터입니다 안녕하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220905950",
+    "prediction": "네 감사합니다 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "신청해 주신 분들 중 일년에 이회 심사를 거치게 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913150",
+    "prediction": "네 고객님 회원 탈퇴 시 꼭 기간이 지난 후 5일 이내에 대해 안내해 드리겠습니다",
+    "reference": "혹시 이번에 저희 홈페이지 내 이벤트 이용이 처음이실까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "이 포인트를 혹시 타인에게 양도할 수 있나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "또 다른 문의사항 있으십니까 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913450",
+    "prediction": "안녕하세요 제가 이벤트 관련 문의이신가요? 고객님 무엇을 도와드릴까요?",
+    "reference": "양해해 주셔서 감사합니다 혹시 다른 문의사항 있으신가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913550",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 포인트의 어떤 부분이 궁금하실까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913650",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "추첨은 이벤트 종료일 다음 날 진행됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 맞습니다 고객님 영수증 챙겨놓으셔야 합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "그럼 포인트는 언제 적립돼요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220913950",
+    "prediction": "네 알겠습니다 그럼 수고하세요",
+    "reference": "아 회원일 경우에만요 확인 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220914050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "하루 뒤에도 확인하고 이상 있으시면 문의해 주시겠어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220914150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "그렇게 느끼신다니 죄송합니다 고객님 혹시 더 궁금하신 점은 없으실까요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220914250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "감사합니다 혹시 다른 문의사항은 없으신가요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220914350",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "안녕하세요 행복을 드리는 상담원입니다 무엇을 도와드릴까요 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220914450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가세요",
+    "reference": "네 조금 더 기다리라고요 알겠습니다 도움이 되었습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220925850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 고맙습니다 좋은 오후 되세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "안녕하세요 무엇을 도와드릴까요? 알파몰 고객센터입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940150",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "언제든지 궁금한 점 있으시면 찾아주세요 최선을 다해 상담해 드리겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940250",
+    "prediction": "네 고객님 이벤트 관련하여 어떤 문의이실까요? 고객님",
+    "reference": "알겠어요 전체 취소하고 다시 구매할게요 다행이네요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940350",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "현재까지 주소 정정 기간이니 다시 한 번 고객님 주소 확인 부탁드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940450",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 취소 가능하십니다",
+    "reference": "네 고객님 할인 또 할인 이벤트는 이번 주 금요일까지입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940550",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "영 점 일 퍼센트요? 너무 적다 근데 포인트 적립이 되면 바로 사용이 가능한가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 편히 말씀하세요 최선을 다해 도와드릴게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940850",
+    "prediction": "네 안녕하세요 제가 여기 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "네 감사합니다 즐거운 하루 행복한 쇼핑 되시길 빕니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220940950",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "감사합니다 매장 판매 직원에 대한 점수는 몇 점이십니까?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941050",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "이벤트 경품 참여를 했는데요 이벤트 당첨이 됐는지 어디에서 확인하나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941150",
+    "prediction": "네 안녕하세요 제가 여기 쇼핑몰에서 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "안녕하세요 프래시몰 고객센터입니다 방문을 환영합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941250",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 환불이 되나요?",
+    "reference": "안녕하세요 롯데백화점 서비스 라운지입니다 어서 오세요 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941350",
+    "prediction": "네 고객님 상품 교환 신청하시면 됩니다",
+    "reference": "안녕하세요 핸드폰 구입하러 오셨나요? 어서 오세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "핸드폰 구입 업체에서는 분실된 거라고 얘기를 해주시더라고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941550",
+    "prediction": "네 안녕하세요 무엇을 도와드릴까요?",
+    "reference": "네 고객님 어떻게 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 다른 건 없으시고 고객님께서 쿠폰이나 이런 것만요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "또 선정 기준 충족 시 마이페이지에 있는 고객 성함 옆에",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 시 꼭 반품 신청하시면 됩니다",
+    "reference": "저희 쿠폰은 디마켓 삼성페이 이벤트나 상품 구매 시 제공받을 수 있으세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220941950",
+    "prediction": "네 고객님 회원 가입하시면 다시 오셨을 경우 배송 중인데 어떻게 되나요?",
+    "reference": "빅뱅 옥션 멤버십 포인트는 결제 및 배송 완료일로부터 삼일 후에 포인트가 적립됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942050",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "경품 이벤트에 당첨되면 제세공과금이 부과되나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "그럼 오 분 뒤에 만족도 조사할게요 잠시만 기다려주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가세요",
+    "reference": "예 고객님 제가 확인한 후에 바로 말씀드릴 수 있도록 하겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942350",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "네 우선 고객센터에 문의글을 남겨주실 수 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942450",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "카카오페이 상품 구매 적립 혜택이 있던데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942550",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "물건을 구매할 때 적립금이 있으면 적립금으로 차감 가능한가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 어떤 문의이실까요? 고객님 편히 말씀주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942750",
+    "prediction": "네 알겠습니다 수고하세요",
+    "reference": "네 좋은 하루 되시길 바랄게요 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "네 좋은 하루 보내십시오 안녕히 가세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220942950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "아 그렇군요 네 알겠습니다 조금 복잡하네요 참고할게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 안녕하세요 갑자기 궁금한 게 생겨서요 이런 거 물어봐도 될지 모르겠지만요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943150",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "상품 후기 작성 시 추가적으로 적립금이 제공됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943250",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 행복한 하루 보내십시오 안녕히 가세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943350",
+    "prediction": "네 감사합니다 안녕히 가십시오",
+    "reference": "예 안녕히 계세요 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "안녕하세요 문의 좀 드리려구 찾아왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943550",
+    "prediction": "네 감사합니다 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "감사드립니다 고객님 즐거운 하루 보내세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943650",
+    "prediction": "네 고객님 상품 교환 신청하시면 됩니다",
+    "reference": "안녕하세요 삼성서비스센터 고객만족팀입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943750",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 환불이 안 되나요?",
+    "reference": "안녕하세요 빅뱅마트 고객센터입니다 방문을 환영합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 시 오십 분 이상 보내시고 안녕히 가십시오",
+    "reference": "안녕하십니까? 하이마트 고객만족팀입니다 방금 저희 전자제품을 구매하셨는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220943950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 높은 점수 주셨는데요 어떤 점에서 만족하셨습니까?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944050",
+    "prediction": "네 고객님 상품 구매 시 꼭 오후 오시는 거예요 오늘 날씨가 많이 추운데 건강 유의하세요 무엇을 도와드릴까요?",
+    "reference": "이벤트란에 큐마트 체험단이란 게 있던데요 큐마트 체험단 신청은 어떻게 하나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944150",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "안녕하세요 페북 팔로우 적립금 문제 때문에 왔는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944250",
+    "prediction": "네 안녕하세요 제가 여기 있는 상품의 경우 환불이 안 되는 거죠?",
+    "reference": "네 안녕하세요 궁금한 게 생겨서 문의드리려고 찾아왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944350",
+    "prediction": "네 고객님 상품 구매 시 꼭 기간이 지난 후 환불 받을 수 있나요?",
+    "reference": "저희 홈페이지 마이페이지에 들어가셔서요 마이 활동으로 들어가 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944450",
+    "prediction": "네 고객님 회원 탈퇴 시 포인트가 있는데 회원 가입이 가능합니다",
+    "reference": "적립된 아이디의 포인트 인증 완료 후 사용 가능합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220944550",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "감사합니다 남은 하루도 좋은 하루 되시길 바라겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220949950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "이 건물 맞은편 건물이요? 그럼 가봐야겠어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220962850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "한 곳에서만 변경하셔도 됩니다 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220971750",
+    "prediction": "네 고객님 회원 탈퇴 시 꼭 기간이 지난 후 5일 이내에 안 되는 거죠?",
+    "reference": "잠시만요 지금 어플 켤테니까 같이 좀 봐주세요 마이페이지요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220971850",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "그렇습니다 유효기간이 지나면 포인트가 소멸하여 이용할 수 없습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220971950",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "판매중인 모든 상품에 대해 10% 할인을 받을 수 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220972050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "네 로그인은 했는데 이후에 방법을 모르겠습니다 자세히 좀 알려주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220972150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "저희 홈페이지에서 비회원으로 구매하시려는 거세요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220972250",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "고객님 확인해보니 상품 문의를 남겨주신 기록이 없습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220980750",
+    "prediction": "네 안녕하세요 제가 여기 있는 상품의 경우 환불이 되는 거죠?",
+    "reference": "안녕하세요 궁금한 게 있어서 전화했다가 연결이 안 돼서 왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220980850",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "그러실 수 있죠 고객님 괜찮습니다 나오신 김에 산책 좀 하다 들어가시면 되죠",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220980950",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "안녕하세요 뭐가 잘 안돼서 오셨나요 고객님?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "여기서 천천히 해보시고 안되면 다시 말씀해 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981150",
+    "prediction": "네 고객님 회원 탈퇴 시 판매 후 구매 시 판매가능하십니다 어떤 일로 오셨나요?",
+    "reference": "네 맞습니다 고객님 신규 가입하시려면 힘드실 테니 한 달이 지나기 전에 재신청하시기 바랍니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981250",
+    "prediction": "네 고객님 어떤 문의이실까요? 말씀하세요",
+    "reference": "네 다행히 오 일이 지나지 않아서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981350",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "그러시면 평소에 쓰시는 비밀번호에서 한두 글자 정도만 다르게 바꿔보세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981450",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "재발급 받아야 한다고요? 좀 더 찾아보고 신고할 걸 알겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981550",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 하하 그렇네요 어쩜 날씨가 이리 좋은지 아무튼 여쭤볼 게 있어서 방문 드렸습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220981650",
+    "prediction": "네 고객님 어서 오세요 고객님 오늘도 행복한 하루 보내세요",
+    "reference": "봄이 오려고 하는 건지 햇살이 엄청 따듯하네요 그쵸 고객님?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220982950",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "아니요 똑같은 것 같은데요 일 분 정도 차이 나는 거 같아요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983050",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "아니요 그렇게 되어 있으면 그 부분은 이상이 없으신 겁니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983150",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되는 거죠?",
+    "reference": "사업자 인증하시면 상품 구매 시 혜택을 드리고 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983250",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "그 외에 다른 도움은 더 필요 없으신가요? 괜찮으세요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983350",
+    "prediction": "네 고객님 저희 쇼핑몰에 관련하여 어떤 문의이실까요? 고객님",
+    "reference": "네 그렇습니다 마이 하트 목록에 들어가시면 확인 가능하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983450",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 일로 오셨나요?",
+    "reference": "네 고객님 고객님도 즐거운 점심시간 보내세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983550",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "벌써 가을입니다 낙엽이 길에 많더라고요 어서 오세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983650",
+    "prediction": "네 고객님 회원 탈퇴 시 포인트가 있는데 회원 가입이 가능합니다",
+    "reference": "죄송합니다 그리고 참고로 말씀드리자면 포인트는 오천 포인트 이상 적립 시 십 원 단위로 사용 가능하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220983750",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "어플 마이페이지에서 확인 가능하다고요? 알겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220984850",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "네 맞습니다 고객님 그래서 회원 탈퇴하실 때는 신중하셔야 합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220984950",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "네 제가 종이에 자세하게 적어드릴 테니 댁에 가셔서 확인해 보세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985150",
+    "prediction": "네 고객님 저희 쇼핑몰에서 확인하고 싶은데 상품 구매 시 가능하십니다",
+    "reference": "씨 브이 에스 콜센터로 연락주셔야 합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 고객님 확인 후 바로 말씀드릴 수 있도록 하겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985550",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "아닙니다 고객님 괜찮습니다 무슨 문의하시려구요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985650",
+    "prediction": "네 알겠습니다 그럼 수고하세요",
+    "reference": "예 고객님 여쭤보고 싶은 것이 있으십니까?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985750",
+    "prediction": "네 고객님 상품 구매 시 꼭 기간이 지난 후 환불 받을 수 있나요?",
+    "reference": "네 그렇습니다 상품평을 비공개로 설정해 두시면 이벤트 대상에서 제외됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220985950",
+    "prediction": "네 알겠습니다 그럼 수고하세요",
+    "reference": "제 포인트가 너무 빨리 소멸돼서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "항공에서 다구간 항공권을 검색해 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986150",
+    "prediction": "네 고객님 저희 쇼핑몰 이용하시면 되시길 바랍니다 감사합니다",
+    "reference": "네 그런데 홈페이지에는 포인트 유효기간이 오 년이라고 명시돼 있는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986250",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "말씀하신 부분만으로는 버그라고 판별하기에 어려움이 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986350",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 그럴게요 고맙습니다 수고하세요 좋은 하루 보내세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "네 뭐가 궁금하시죠? 고객님 이쪽으로 오시겠어요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986550",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "안녕하세요 다름 아니라 뭐 물어볼 게 있는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "예 무슨 문의이신가요 고객님? 말씀하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986750",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "네 고객님이 주문한 상품을 취소하셨나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "혜택이 많네요 얼른 가입해야겠네 그럼",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220986950",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "혹시 상담 톡에 고객님의 연락처를 남겨주셨습니까?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220987050",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "네 결제 완료 상태에서 취소해 주시면 즉시 처리됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220987150",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "네 온라인에서 물건 구매하면 메일이 오는 거로 알고 있는데 왜 안 와요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220987250",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되는 거죠?",
+    "reference": "네 제가 여기 온라인 가입하고 아직 주문은 안 했거든요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220987350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 고객님 이번에는 어떤 문의사항이신가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220993750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 여기 노트북이 좀 이상해서 서비스를 좀 받으려고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220993850",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님 안녕히 가십시오",
+    "reference": "안녕하세요 회원정보를 변경하고 싶은데 여기서 좀 도와주실 수 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220993950",
+    "prediction": "네 안녕하세요 여기 회원 가입이 가능한가요?",
+    "reference": "안녕하세요 멤버십 리워드가 뭔가요? 궁금한데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220994050",
+    "prediction": "네 감사합니다 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "아뇨 없어요 감사합니다 그럼 이만 가보겠습니다 수고하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS220994150",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "아니요 없습니다 답변 감사해요 이해가 잘 됐어요 수고하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221011550",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불 받을 수 있나요?",
+    "reference": "꽤 다양하게 있네요 검색해서 필요한 물건 찾기가 편하겠어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221011650",
+    "prediction": "네 안녕하세요 제가 여기 있는 상품의 경우 환불이 안 되는 거죠?",
+    "reference": "안녕하세요 고객님 이케아입니다 무엇을 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221011750",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님 어떻게 되나요?",
+    "reference": "네 말씀 감사합니다 좋은 하루 되시고요 감사합니다 안녕히 가세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221011850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 고맙습니다 좋은 하루 되십시오 고객님 안녕히 가세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221011950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "네 인증번호만 확인해 주시면 문자로 전송해 드리겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012050",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "영웅이 아군의 체력을 이십 퍼센트를 증가시킨 다음에요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012150",
+    "prediction": "네 고객님 저희 쇼핑몰에 보시면 판매자 문의하시면 됩니다",
+    "reference": "홈페이지 마이페이지에 보시면 네이버 페이 등록을 하실 수 있어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012250",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님",
+    "reference": "다른 길드로 가입하실 경우에는 즉시 재가입이 가능합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012350",
+    "prediction": "네 고객님 저희 쇼핑몰 이벤트 관련 문의드려요",
+    "reference": "모바일에서 티켓 결제하기 선택하고 다음 단계로 이동이 안 돼요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012450",
+    "prediction": "네 고객님 회원 가입하시면 다시 문의하시면 되나요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "골드를 비롯하여 팬텀 소울 등의 다양한 보상을 얻을 수 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012550",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "다만 모든 퀘스트를 클리어해야만 보상을 얻을 수 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "네 해결되셔서 다행입니다 다른 문의사항은 없으십니까?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "좀 불편하네요 아무튼 알겠습니다 그렇게라도 해봐야죠",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012850",
+    "prediction": "안녕하세요 제가 이벤트 관련 문의이신가요? 고객님 무엇을 도와드릴까요?",
+    "reference": "친절한 상담 감사합니다 상담 점수 10점 드릴게요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221012950",
+    "prediction": "네 안녕하세요 제가 이용 관련 문의이신가요? 고객님 어떤 일로 오셨나요?",
+    "reference": "찾아와 주셔서 감사합니다 쇼핑몰 고객센터입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013050",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요? 고객님 안녕히 가십시오",
+    "reference": "안녕하세요 이번에 여기 백화점에서 물건을 샀는데요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013150",
+    "prediction": "네 안녕하세요 제가 여기 쇼핑몰에서 상품 구매 시 가능하십니다",
+    "reference": "반갑습니다 리니지 모바일 게임 상담센터입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013250",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 시 꼭 반품 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "안녕하세요 리니지 게임 유저인데요 게임 진행 시 렉이 발생해요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013350",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내드리면 될까요?",
+    "reference": "회원 등급 정책은 모바일 지마켓이랑 인터넷 지마켓이랑 동일한가요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013450",
+    "prediction": "네 고객님 이 상품 구매 시 꼭 기간이 지난 경우 환불이 되나요?",
+    "reference": "이외에 보유한 스킬로 회복 속도에 영향을 주어 선공이 가능합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013550",
+    "prediction": "네 고객님 회원 가입 시 꼭 기간이 지난 후 5일 이내에 가입하시면 됩니다",
+    "reference": "그린티 클럽 키트 신청 기간과 수령 기간은 사이트 내 이벤트 공지사항을 통해 안내되구요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "그렇군요 궁금하신 점은 저희에게 문의하셔도 좋지만요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013750",
+    "prediction": "네 고객님 회원 탈퇴 시 포인트가 있는데 회원 탈퇴 후 환불이 안 되는 거죠?",
+    "reference": "인증번호가 수신이 안 되는 경우는 해당 발신자 번호가 차단되어 있거나요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221013850",
+    "prediction": "네 고객님 회원 탈퇴 시 꼭 기간이 지난 후 환불이 안 되는 거죠?",
+    "reference": "네 그럼 알겠습니다 어쩔 수 없군요 회원가입은 제 핸드폰을 사서 해야겠네요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014050",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "교환권은 회원 정보가 아닌 픽업 정보에 기입해 주신 번호로 발송됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014150",
+    "prediction": "안녕하세요 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "제가 가전제품을 이십만 원 이상 구매했는데요 혜택 적용이 어떻게 되나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014250",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "메일 수신 거부할 수 있나요? 수신 거부하고 싶어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014350",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되는 거죠?",
+    "reference": "멤버십으로 연동하고자 하실 때는 고객센터로 연락해 주시면 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014450",
+    "prediction": "네 고객님 어서 오세요 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "네 방법을 몰라서 그런데 홈페이지 주소 좀 알려주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014550",
+    "prediction": "네 안녕하세요 문의 좀 드리려고 하는데요",
+    "reference": "아니요 배송료는 무료입니다 다른 문의 사항 있으실까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014650",
+    "prediction": "네 고객님 상품 구매 시 꼭 기간이 지난 후 환불되는 거죠?",
+    "reference": "네 알겠습니다 감사합니다 회원가입을 해야 일대일 문의를 남길 수 있는 거군요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014750",
+    "prediction": "네 고객님 상품 구매 시 꼭 기준으로 보내시고 안녕히 가십시오",
+    "reference": "네 고객님 언제든지 도와드릴 준비가 되어 있으니까요 걱정마시고 방문해 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014850",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "일반적인 방법과 에스앤에스로 하는 방법 중에 어떤 게 편하실까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221014950",
+    "prediction": "네 고객님 상품 구매 후 상품 구매 후 환불 후 구매하셨나요?",
+    "reference": "마이페이지에서 아이 정보 추가를 하고 대표 아이로 설정해 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 맞습니다 고객님 아무거나 다 물어보셔도 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015150",
+    "prediction": "네 고객님 회원 탈퇴 시 포인트가 있는데 회원 가입이 가능합니다",
+    "reference": "요새는 코로나 때문에 나가기도 힘들고 그래도 물건이 필요하니까 사려고 매장까지 왔어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015250",
+    "prediction": "네 고객님 저희 쇼핑몰에 회원 가입이 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "네 핸드폰 모델이 노트10 플러스이시군요 이 제품의 액정 부품이 있는 센터가 있는지 확인해 보겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015350",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되나요?",
+    "reference": "네 안녕하세요 앱 이용 관련해서 문의드릴 게 있어서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015450",
+    "prediction": "네 고객님 회원 가입하고 있는 상품 수령 후 환불이 되나요?",
+    "reference": "네 쇼핑몬스터에서 회원 등급 산정을 해주더라고요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015550",
+    "prediction": "네 고객님 회원 가입하고 있는 상품 수령 후 환불이 되나요?",
+    "reference": "앞으로도 저희 쇼핑몬스터에 많은 관심 부탁드립니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "구체적으로 무슨 혜택들이 있나요? 특별한 게 없으면 그냥 비회원으로 구매하려구요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 고객님 이천칠년부터 가맹 서비스 제공하고 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221015850",
+    "prediction": "네 고객님 이벤트 관련 문의드려 주시면 안내해 드리겠습니다",
+    "reference": "발송된 메일이 스팸 처리되어 수신되지 않을 수 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016050",
+    "prediction": "네 고객님 저희 쇼핑몰에 회원 가입이 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "네 또한 검색창을 통하여 상품의 세부 품목 검색을 할 수도 있습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016150",
+    "prediction": "네 고객님 저희 쇼핑몰에 회원 가입이 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "그냥 휴대폰으로 번호 인증을 하시고요 인증 완료되시면요 가입 완료되고요 쿠폰도 다운로드 돼요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016250",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "그럼 먼저 로그인하신 후에 마이페이지에서 정보 변경을 누르시면 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016450",
+    "prediction": "네 고객님 상품 구매 시 추가 보내드리면 될까요?",
+    "reference": "네 고객님 네이버에서 검색하시면 안 나오나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016550",
+    "prediction": "네 고객님 어서 오세요 고객님 오늘도 행복한 하루 보내세요",
+    "reference": "통합 회원이셔도 저희 체크카드와 일반카드만 가지고 계시는 고객님은 연회비가 없습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016650",
+    "prediction": "네 고객님 어서 오세요 고객님 오늘도 행복한 하루 보내세요",
+    "reference": "따라서 계정 보호 조치가 진행된 계정인지 확인 작업이 필요합니다 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016750",
+    "prediction": "네 고객님 회원 탈퇴 시 꼭 기간이 지난 후 5일 이내에 안 되는 거죠?",
+    "reference": "마이페이지 회원 정보 회원 탈퇴하기 메뉴에서 탈퇴 가능합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016850",
+    "prediction": "네 고객님 저희 쇼핑몰에서 상품 구매 시 꼭 반품 접수 도와드리겠습니다",
+    "reference": "이게 변경이 다시 가능한가요? 처음 예약했던 날 제가 일정이 생겨서요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221016950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "아니요 없습니다 일단 제가 한번 해보고 말씀드릴게요 좋은 하루 보내세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 문의이실까요?",
+    "reference": "궁금한 게 생겨서요 한 가지 문의드리고자 찾아왔습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017150",
+    "prediction": "네 고객님 오늘 날씨가 많이 추운데 건강에 대해 안내해 드리겠습니다",
+    "reference": "안녕하세요 이번에 통합 회원으로 회원 정보를 전환하고 싶은데요 피씨로는 어떻게 해야 하나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017250",
+    "prediction": "네 고객님 회원 가입하고 있는 상품 수령 후 환불이 되는 거죠?",
+    "reference": "혹시 지금 휴대폰으로 변경하실 건가요? 회원정보에 저장된 환불계좌 등록이나 변경은요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017350",
+    "prediction": "네 고객님 상품 구매 시 꼭 기간이 지난 후 환불 받을 수 있나요?",
+    "reference": "혹시라도 게임 설치 시 문제가 생겼을 수도 있어서요 게임을 삭제하고 다시 설치하는 방법이 있습니다 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017450",
+    "prediction": "네 고객님 상품 교환 신청하시면 되나요?",
+    "reference": "회원정보에 등록해 주신 이메일 인증으로도 가능하십니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017550",
+    "prediction": "네 고객님 회원 가입하고 있는 거예요? 그럼 수고하세요",
+    "reference": "맞아요 제가 뭐라고 문의 내용을 올렸는지 다시 확인해 보고 싶어서요 확인할 방법이 있나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017650",
+    "prediction": "네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다",
+    "reference": "네 감사합니다 저희 쇼핑몰에 가입 잘 하시고요 잘 안되는 부분 있으면 말씀해 주세요 정성을 다해 돕겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017750",
+    "prediction": "네 고객님 상품 교환 신청하시면 상품 수령 후 취소 가능하십니다",
+    "reference": "감사합니다 궁금한 점이 또 생기시면 언제든지 편하게 찾아와 주세요 안녕히 가세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221017850",
+    "prediction": "네 고객님 어서 오세요 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 알겠습니다 감사합니다 혹시라도 다른 이름으로 검색해야 하는 줄 알았네요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032350",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되나요?",
+    "reference": "추운 날씨에 오시느라 고생하셨습니다 어떤 걸 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032450",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "아 그럼 청소년은 가입이 되는 거네요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032550",
+    "prediction": "네 고객님 어서 오세요 무엇을 도와드릴까요?",
+    "reference": "마스크 상품 번호가 어떻게 되세요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032650",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 걸 도와드릴까요?",
+    "reference": "네 여기 제 명함 있습니다 아래쪽에 번호 적혀 있어요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032750",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불 받으실 수 있습니다",
+    "reference": "핸드폰 여기 가입하라고 떴더라고요 그래서 가입했는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032850",
+    "prediction": "네 알겠습니다 감사합니다 수고하세요",
+    "reference": "오늘도 따뜻한 하루 보내시길 바랍니다 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221032950",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 어떤 일로 오셨나요?",
+    "reference": "아니요 너무 친절하게 설명해 주셔서요 감사할 따름입니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님 안녕히 가십시오",
+    "reference": "안녕하시죠 무엇을 도와드릴까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033150",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 고객님 무엇을 도와드리면 될까요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033250",
+    "prediction": "네 고객님 상품 교환 신청하신 후 환불이 되나요?",
+    "reference": "로그인을 통해서 고객님이 직접 변경하시면 됩니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033350",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "어서 오세요 무슨 업무로 오셨나요?",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033550",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네 괜찮습니다 기다리고 있겠습니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033650",
+    "prediction": "네 고객님 저희 쇼핑몰 이용 가능하십니다 어떤 일로 오셨나요?",
+    "reference": "고객님 신분증 복사하겠습니다 잠시 기다려 주세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033750",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "도움이 되었다니 다행입니다 고객님",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033850",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "네네 알겠습니다 답변 감사합니다",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221033950",
+    "prediction": "네 고객님 어서 오세요 고객님 무슨 일로 오셨나요?",
+    "reference": "감사합니다 조심히 들어가시고 늘 건강하세요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221034050",
+    "prediction": "네 고객님 어떤 문의이실까요? 고객님",
+    "reference": "아니요 없습니다 답변 감사드려요",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221034550",
+    "prediction": "네 고객님 상품 교환 신청하시면 됩니다",
+    "reference": "쿠폰은 어떻게 사용하나요? 사용 가능한 쿠폰이 있다고는 뜨는데",
+    "hit_length_limit": false
+  },
+  {
+    "sample_id": "SXPAKOKS221036450",
+    "prediction": "네 감사합니다 고객님 오늘도 행복한 하루 보내시고 안녕히 가십시오",
+    "reference": "네 조심히 귀가하시고 행복한 하루 되세요",
+    "hit_length_limit": false
+  }
+]
