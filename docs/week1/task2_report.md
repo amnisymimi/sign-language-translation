@@ -1,22 +1,124 @@
 # Week 1 — Literature Review & Baseline Design (KSL Translation)
-**Task 1: Review multimodal sign language translation architectures.**
+**Task 2: Review multimodal sign language translation architectures.**
 
-**Planning stage:** No implementation or feature extraction is assumed completed. Project applications below are candidate designs informed by the literature.
+### What Can Be Applied to Our Project?
 
+Our project aims to investigate how manual information and non-manual facial signals contribute to Korean Sign Language translation, particularly their temporal relationship. At this Week 1 stage, the following are possible design choices, not completed implementations.
+
+#### 1. Extract Hand and Face Information Separately
+
+STMC extracts distinct representations for hands, face, pose, and the full frame.
+
+We could adopt the principle of keeping hand and facial information separate initially. This would allow us to evaluate each source before combining them.
+
+Possible representations include:
+
+| Input | Candidate representation |
+|---|---|
+| Hands | Hand landmark coordinates or CNN features from hand crops |
+| Face | Selected facial landmarks, derived measurements, or CNN features from face crops |
+| Optional upper body | Shoulder, elbow, wrist, and head-position information |
+
+These alternatives require evaluation. STMC’s face appearance features are not the same as explicitly measured eyebrow movements or mouth shapes.
+
+#### 2. Learn Individual Temporal Patterns Before Fusion
+
+STMC uses an intra-cue path to model each cue separately and an inter-cue path to model combined information.
+
+A possible adaptation is:
+
+**Hand features → hand temporal encoder**
+
+**Facial features → face temporal encoder**
+
+**Both encoded sequences → fusion → Korean sentence decoder**
+
+The hand encoder could learn movement patterns, while the face encoder could learn changes in facial signals. The fusion stage would combine their contextual representations.
+
+This follows STMC’s general principle, but the Korean sentence decoder is an addition: the original paper predicts gloss sequences.
+
+#### 3. Compare Simple Fusion with Separate Temporal Branches
+
+We could design the following experiments:
+
+| Model | Purpose |
+|---|---|
+| Hand-only baseline | Establish translation performance using manual information |
+| Hand + face early fusion | Test whether adding facial information helps with simple concatenation |
+| Separate hand/face temporal encoders followed by fusion | Test whether preserving cue-specific temporal information helps |
+| Separate streams with cross-attention | Investigate flexible relationships between temporal positions |
+
+STMC motivates separate and combined temporal modelling. The cross-attention alternative comes from the other reviewed architectures, rather than STMC itself.
+
+Use the same dataset splits, tokenization, and evaluation procedure. Consider differences in model size when interpreting improvements.
+
+#### 4. Preserve Timing Information
+
+STMC uses temporal convolution and pooling. Temporal convolution captures local movement patterns, but pooling reduces the sequence’s time resolution.
+
+Because our project focuses on hand–face timing, we should:
+
+- Preserve original frame indices or timestamps.
+- Apply consistent sampling to streams from the same video.
+- Track the temporal stride introduced by the encoder.
+- Avoid excessive pooling that could remove brief facial signals.
+- Handle missing detections with validity masks.
+
+Matching timestamps preserves the observed timing of the video. It does not assume that related hand and facial events must occur at exactly the same moment.
+
+#### 5. Evaluate Whether Relative Timing Matters
+
+A possible extension is to compare:
+
+1. Hand-only input.
+2. Hand and face inputs with their original timing.
+3. Hand input with the facial sequence shifted earlier or later.
+
+If adding face information improves translation, this suggests that the facial representation is useful.
+
+If shifting the facial sequence reduces performance, this provides evidence that the model benefits from its relative timing. However, it does not by itself prove understanding of facial grammar.
+
+We should control padding, boundaries, and missing detections so the experiment measures timing sensitivity rather than preprocessing artifacts.
+
+This controlled timing experiment is our proposed extension, not an experiment reported in STMC.
+
+#### 6. Consider Auxiliary Supervision When Labels Permit
+
+STMC applies auxiliary CTC losses to individual cue branches so they learn useful recognition features.
+
+If our chosen KSL dataset provides gloss sequences, we could investigate auxiliary recognition heads during translation training.
+
+However:
+
+- CTC requires appropriate gloss labels.
+- Facial information alone may not identify every gloss.
+- Strong auxiliary losses could distract from the translation objective.
+
+Therefore, auxiliary supervision should be an optional experiment after establishing a basic translation model.
+
+#### 7. Add a Decoder for Sentence Translation
+
+STMC performs continuous sign recognition:
+
+**Video → gloss sequence**
+
+Our project requires sentence translation:
+
+**Hand and facial representations → temporal modelling and fusion → Korean text decoder → Korean sentence**
+
+The decoder must learn target-language sentence structure and word order. Recognition alone does not complete this task.
+
+#### Main Application
+
+The most useful idea from STMC is to preserve individual visual cues while also learning their combined temporal information.
+
+We could apply this principle to a hand-and-face translation baseline, then use controlled ablations and temporal shifts to investigate whether facial information and its timing improve KSL translation.
+
+---
 ## Paper 01 — Multi-channel Transformers for Multi-articulatory Sign Language Translation
 
-### Paper Identification and Sources
-
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Year / version reviewed:** 2020; supplied arXiv manuscript, arXiv:2009.00299v1, 1 September 2020
 - **Paper page:** https://arxiv.org/abs/2009.00299
-- **PDF:** https://arxiv.org/pdf/2009.00299
-- **Citation key:** `Camgoz2020MultiChannel`
-- **Dataset / languages:** RWTH-PHOENIX-Weather-2014T; German Sign Language videos and German text
-- **Model family:** Multi-channel Transformer encoder–decoder with channel anchoring losses
-- **Reading focus:** Manual and non-manual information, within-channel temporal context, cross-channel attention, and fusion
-
-**Reference for the version reviewed:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Multi-channel Transformers for Multi-articulatory Sign Language Translation*. arXiv:2009.00299v1.
+- **Reference for the version reviewed:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Multi-channel Transformers for Multi-articulatory Sign Language Translation*. arXiv:2009.00299v1.
 
 ### 1. Purpose and Research Problem
 
@@ -33,7 +135,7 @@ The authors also investigate translation without requiring sign-gloss annotation
 
 ### 2. Figure 1 — Overall Architecture
 
-![Figure 1: Multi-channel Transformer with hand, mouthing, and pose channels.](<Multi-channel Transformers(1).png>)
+![Figure 1: Multi-channel Transformer with hand, mouthing, and pose channels.](<assets/Multi-channel Transformers(1).png>)
 
 *Figure 1 from the supplied paper, p. 2. Source: the paper linked above.*
 
@@ -56,7 +158,7 @@ The experiments use 1,024-dimensional CNN features for each of the hand and mout
 
 ### 3. Figure 2 — Attention Modules
 
-![Figure 2: Channel-wise self-attention, multi-channel encoder attention, and multi-channel decoder attention.](<Multi-channel Transformers(2).png>)
+![Figure 2: Channel-wise self-attention, multi-channel encoder attention, and multi-channel decoder attention.](<assets/Multi-channel Transformers(2).png>)
 
 *Figure 2 from the supplied paper, p. 6. Source: the paper linked above.*
 
@@ -194,20 +296,8 @@ Camgoz et al. (2020) proposed a multi-channel Transformer for sign language tran
 
 ## Paper 02 — Two-Stream Network for Sign Language Recognition and Translation
 
-### Paper Identification and Sources
-
-- **Authors:** Yutong Chen, Ronglai Zuo, Fangyun Wei, Yu Wu, Shujie Liu, and Brian Mak
-- **Venue / year:** NeurIPS 2022
-- **Version reviewed:** Supplied arXiv:2211.01367v2, revised 23 March 2023
 - **Paper page:** https://arxiv.org/abs/2211.01367
-- **PDF:** https://arxiv.org/pdf/2211.01367
-- **Authors’ code and models:** https://github.com/FangyunWei/SLRT
-- **Citation key:** `Chen2022TwoStream`
-- **Datasets:** Phoenix-2014, Phoenix-2014T, and CSL-Daily
-- **Model family:** Dual S3D visual encoders for RGB and keypoint heatmaps; CTC recognition heads; mBART-based translation extension
-- **Reading focus:** Complementary visual representations, feature exchange, multi-scale supervision, and self-distillation
-
-**Reference:** Chen, Y., Zuo, R., Wei, F., Wu, Y., Liu, S., & Mak, B. (2022). *Two-Stream Network for Sign Language Recognition and Translation*. Advances in Neural Information Processing Systems (NeurIPS).
+- **Reference:** Chen, Y., Zuo, R., Wei, F., Wu, Y., Liu, S., & Mak, B. (2022). *Two-Stream Network for Sign Language Recognition and Translation*. Advances in Neural Information Processing Systems (NeurIPS).
 
 ### 1. Purpose and Research Problem
 
@@ -219,7 +309,7 @@ The authors combine both representations in a dual visual encoder. TwoStream-SLR
 
 ### 2. Figure 1 — Recognition and Translation Overview
 
-![Figure 1: Recognition versus translation and the TwoStream framework.](<Two-Stream Network(1).png>)
+![Figure 1: Recognition versus translation and the TwoStream framework.](<assets/Two-Stream Network(1).png>)
 
 *Figure 1 from the supplied paper, p. 2. Source: the paper linked above.*
 
@@ -229,7 +319,7 @@ The authors combine both representations in a dual visual encoder. TwoStream-SLR
 
 ### 3. Figure 2 — TwoStream-SLR Architecture
 
-![Figure 2: Dual S3D encoders, lateral connections, sign pyramids, CTC heads, and self-distillation.](<Two-Stream Network(2).png>)
+![Figure 2: Dual S3D encoders, lateral connections, sign pyramids, CTC heads, and self-distillation.](<assets/Two-Stream Network(2).png>)
 
 *Figure 2 from the supplied paper, p. 4. Source: the paper linked above.*
 
@@ -275,7 +365,7 @@ This is self-distillation within the recognition model, not an independent exter
 
 ### 4. Figure 3 — Sign Pyramid and Translation Extension
 
-![Figure 3: Sign pyramid network and TwoStream-SLT extension.](<Two-Stream Network(3).png>)
+![Figure 3: Sign pyramid network and TwoStream-SLT extension.](<assets/Two-Stream Network(3).png>)
 
 *Figure 3 from the supplied paper, p. 5. Source: the paper linked above.*
 
@@ -413,19 +503,8 @@ Chen et al. (2022) proposed a dual visual encoder combining RGB video and keypoi
 
 ## Paper 03 — Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis
 
-### Paper Identification and Sources
-
-- **Authors:** Lipisha Chaudhary, Fei Xu, and Ifeoma Nwogu
-- **Affiliation:** University at Buffalo
-- **Year / version reviewed:** Supplied arXiv:2409.08162v1, 12 September 2024
 - **Paper page:** https://arxiv.org/abs/2409.08162
-- **PDF:** https://arxiv.org/pdf/2409.08162
-- **Citation key:** `Chaudhary2024CrossAttentionInfluence`
-- **Datasets:** PHOENIX14T (German Sign Language) and ASLing (American Sign Language)
-- **Model family:** Separate manual/non-manual Transformer encoders and a parallel cross-attention decoder
-- **Reading focus:** Face-versus-body representations, decoder attention analysis, and modality contribution
-
-**Reference for the version reviewed:** Chaudhary, L., Xu, F., & Nwogu, I. (2024). *Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis*. arXiv:2409.08162v1.
+- **Reference for the version reviewed:** Chaudhary, L., Xu, F., & Nwogu, I. (2024). *Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis*. arXiv:2409.08162v1.
 
 ### 1. Purpose and Research Problem
 
@@ -439,7 +518,7 @@ This is a close precedent for our planned hand-and-face project. Separate manual
 
 ### 2. Figure 1 — Dual Encoders and Parallel Cross-Attention Decoder
 
-![Figure 1: Separate body and face encoders and a parallel cross-attention decoder.](<Cross-Attention Influence Model(1).png>)
+![Figure 1: Separate body and face encoders and a parallel cross-attention decoder.](<assets/Cross-Attention Influence Model(1).png>)
 
 *Figure 1 from the supplied paper. Source: the paper linked above.*
 
@@ -481,7 +560,7 @@ The paper’s fusion is concatenation followed by a learned linear transformatio
 
 ### 4. Figure 4 — Two-Stage Feature Extraction
 
-![Figure 4: 3D feature extraction followed by temporal and spatial graph convolutions.](<Cross-Attention Influence Model(2).png>)
+![Figure 4: 3D feature extraction followed by temporal and spatial graph convolutions.](<assets/Cross-Attention Influence Model(2).png>)
 
 *Figure 4 from the supplied paper. Both attached images are relevant: the first shows the translation architecture and the second its feature-extraction pipeline.*
 
@@ -608,20 +687,8 @@ Chaudhary et al. (2024) proposed separate manual and non-manual Transformer enco
 
 ## Paper 04 — Spatial-Temporal Multi-Cue Network for Continuous Sign Language Recognition
 
-### Paper Identification and Sources
-
-- **Authors:** Hao Zhou, Wengang Zhou, Yun Zhou, and Houqiang Li
-- **Venue / year:** AAAI, 2020
-- **Version reviewed:** Supplied arXiv:2002.03187v1, 8 February 2020
 - **Paper page:** https://arxiv.org/abs/2002.03187
-- **PDF:** https://arxiv.org/pdf/2002.03187
-- **Citation key:** `Zhou2020STMC`
-- **Datasets:** PHOENIX-2014, CSL, and PHOENIX-2014-T
-- **Task:** Continuous sign language recognition: video → ordered gloss sequence
-- **Model family:** Spatial multi-cue CNN, temporal multi-cue convolution, BLSTM, and CTC
-- **Reading focus:** Full-frame/hand/face/pose representations, separate and fused temporal paths, and auxiliary supervision
-
-**Reference:** Zhou, H., Zhou, W., Zhou, Y., & Li, H. (2020). *Spatial-Temporal Multi-Cue Network for Continuous Sign Language Recognition*. AAAI.
+- **Reference:** Zhou, H., Zhou, W., Zhou, Y., & Li, H. (2020). *Spatial-Temporal Multi-Cue Network for Continuous Sign Language Recognition*. AAAI.
 
 ### 1. Purpose and Research Problem
 
@@ -633,7 +700,7 @@ STMC explicitly represents several visual cues and models both their individual 
 
 ### 2. Figure 1 — Overall STMC Architecture
 
-![Figure 1: Spatial multi-cue representation, temporal multi-cue modelling, and BLSTM–CTC recognition.](<Spatial-Temporal Multi-Cue Network(1).png>)
+![Figure 1: Spatial multi-cue representation, temporal multi-cue modelling, and BLSTM–CTC recognition.](<assets/Spatial-Temporal Multi-Cue Network(1).png>)
 
 *Figure 1 from the supplied paper. Source: the paper linked above.*
 
@@ -653,7 +720,7 @@ The TMC module produces one inter-cue sequence plus N intra-cue sequences. The i
 
 ### 3. Figure 2 — Spatial Multi-Cue Module
 
-![Figure 2: Shared CNN backbone, pose estimation, hand/face feature cropping, and cue representations.](<Spatial-Temporal Multi-Cue Network(2).png>)
+![Figure 2: Shared CNN backbone, pose estimation, hand/face feature cropping, and cue representations.](<assets/Spatial-Temporal Multi-Cue Network(2).png>)
 
 *Figure 2 from the supplied paper. Both attached figures are relevant: the first shows the complete system and the second explains its spatial representation stage.*
 
