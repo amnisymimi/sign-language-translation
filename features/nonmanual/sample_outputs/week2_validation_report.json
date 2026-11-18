@@ -1,0 +1,37 @@
+{
+  "video_id": "SXPAKOKS220760950",
+  "fps": 30.0,
+  "decoded_frames": 195,
+  "face_detection_rate_percent": 100.0,
+  "landmark_tensor_shape": [
+    195,
+    478,
+    3
+  ],
+  "landmark_valid_mask_shape": [
+    195,
+    478
+  ],
+  "raw_feature_shape": [
+    195,
+    29
+  ],
+  "normalized_feature_shape": [
+    195,
+    29
+  ],
+  "frame_indices_contiguous": true,
+  "timestamps_consistent": true,
+  "missing_raw_feature_values": 0,
+  "missing_normalized_feature_values": 0,
+  "left_eyebrow_valid_frames": 195,
+  "right_eyebrow_valid_frames": 195,
+  "both_eyebrows_valid_frames": 195,
+  "mouth_valid_frames": 195,
+  "head_pose_valid_frames": 195,
+  "head_rate_valid_frames": 194,
+  "head_rate_invalid_frames": 1,
+  "head_rate_invalid_frame_indices": [
+    0
+  ]
+}

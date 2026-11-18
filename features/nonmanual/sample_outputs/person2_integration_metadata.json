@@ -1,0 +1,41 @@
+{
+  "stream": "person2_non_manual_face",
+  "video_id": "SXPAKOKS220760950",
+  "num_frames": 195,
+  "fps": 30.0,
+  "frame_index": {
+    "name": "frame_index",
+    "base": 0,
+    "range": [
+      0,
+      194
+    ]
+  },
+  "timestamp": {
+    "name": "timestamp_ms",
+    "unit": "ms",
+    "formula": "floor(frame_index * 1000 / fps)"
+  },
+  "feature_array": "X_face",
+  "feature_shape": [
+    195,
+    29
+  ],
+  "normalized_feature_array": "X_face_normalized",
+  "normalized_feature_shape": [
+    195,
+    29
+  ],
+  "landmark_validity_array": "landmark_valid_mask",
+  "head_rate_validity_array": "head_rate_valid_mask",
+  "head_rate_valid_frames": 194,
+  "head_rate_invalid_frames": 1,
+  "feature_names_file": "feature_names.json",
+  "join_keys": [
+    "video_id",
+    "frame_index"
+  ],
+  "timestamp_validation_required": true,
+  "missing_values": "NaN; use masks and perform imputation only in model preprocessing",
+  "person1_requirement": "Export matching video_id, zero-based frame_index, and timestamp_ms for every frame."
+}
