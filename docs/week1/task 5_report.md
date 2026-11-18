@@ -3,20 +3,146 @@
 
 **Status:** Proposed evaluation design. No model training or experimental scores are assumed completed.
 
+## What Can Be Applied to Our Project?
+
+Our project investigates whether facial information and its timing relative to hand movements improve Korean Sign Language translation. We therefore need an evaluation procedure that supports fair comparisons and distinguishes text similarity from linguistic understanding.
+
+At this Week 1 stage, the following is a proposed evaluation plan.
+
+### 1. Use BLEU-4 and chrF for Sentence Translation
+
+| Metric | Role in our project | Interpretation |
+|---|---|---|
+| Corpus BLEU-4 | Measure Korean token and phrase overlap with references | Higher is better |
+| chrF | Provide complementary character-level precision and recall | Higher is better |
+| Optional ROUGE-L | Support comparison with papers reporting sequence overlap | Higher is better |
+| Gloss WER | Evaluate a separate gloss recognition output, if implemented | Lower is better |
+
+Our hand-only baseline generates Korean sentences, so BLEU-4 and chrF are appropriate starting measures.
+
+Do not report gloss WER unless the model predicts gloss sequences and corresponding references are available.
+
+### 2. Fix Korean Text Processing
+
+Before comparing models, define one evaluation pipeline:
+
+1. Remove model-specific special tokens.
+2. Reconstruct text from generated subwords or other training tokens.
+3. Apply consistent Unicode and text normalization.
+4. Apply the chosen Korean evaluation tokenization for BLEU.
+5. Calculate chrF from the agreed character representation.
+
+Record the tokenizer, software versions, punctuation policy, spacing policy, and metric settings.
+
+Training tokenization and evaluation tokenization do not have to be identical, but their relationship must be documented.
+
+### 3. Report the Exact Metric Configuration
+
+Following Post (2018), the metric name alone is insufficient.
+
+| Measure | Settings to record |
+|---|---|
+| BLEU | Scorer/version, tokenization, case handling, reference count, smoothing, effective-order settings, and score scale |
+| chrF | Scorer/version, character orders, beta, whitespace handling, and whether word n-grams are included |
+| WER, if applicable | Gloss normalization, reference vocabulary, and corpus aggregation |
+| All metrics | Evaluation sample IDs, reference mapping, and decoding settings |
+
+If using SacreBLEU, save the actual configuration signature produced by the selected version. Document external Korean preprocessing separately because the signature may not describe it.
+
+### 4. Keep Model Comparisons Matched
+
+Use the same test videos, references, preprocessing, and scoring procedure for:
+
+| Experiment | Evaluation question |
+|---|---|
+| Hand-only baseline | What can manual information support? |
+| Hand + face | Does the selected facial representation improve translation? |
+| Alternative fusion model | Does the interaction mechanism improve performance? |
+| Temporally shifted face | Is translation sensitive to relative hand–face timing? |
+
+Keep decoding settings consistent or explicitly report any differences. Model capacity and training supervision must also be considered when interpreting gains.
+
+### 5. Separate Validation from Final Testing
+
+Use validation data to choose:
+
+- Hyperparameters and checkpoints.
+- Decoding settings.
+- Tokenization and scoring configuration.
+
+After these decisions are fixed, evaluate the held-out test set.
+
+Do not choose a metric configuration because it produces the most favourable test result.
+
+### 6. Preserve References and Generated Outputs
+
+Save:
+
+- Original reference sentences.
+- Video IDs and reference mappings.
+- Generated translations.
+- Scoring configurations.
+- Checkpoint identifiers and random seeds.
+
+This allows us to reproduce scores or investigate errors without retraining.
+
+Keep empty or failed predictions in the evaluation rather than silently removing them.
+
+### 7. Evaluate Non-Manual Meaning Separately
+
+BLEU and chrF measure reference overlap. They do not directly determine whether the model understands facial grammar or hand–face coordination.
+
+A reference sentence may also omit emphasis or stance expressed in the video.
+
+If qualified KSL assistance and suitable examples are available, add a small annotated subset to examine whether translations preserve relevant distinctions, such as focus or emphasis.
+
+Attention visualizations can support analysis, but should not replace controlled experiments or linguistic assessment.
+
+### 8. Interpret Timing Experiments Carefully
+
+For a test-time timing experiment, keep the trained model and manual input fixed while shifting the facial sequence.
+
+Compare the resulting translations using the same references and metrics.
+
+Control padding, boundaries, missing detections, and sequence length. Otherwise, performance could decrease because of processing artifacts rather than meaningful timing differences.
+
+A score decrease shows sensitivity to the perturbation. Further evidence is needed to connect that sensitivity specifically to KSL grammar.
+
+### 9. Report Variability and Meaningful Errors
+
+Where feasible, repeat training with several random seeds and report variability.
+
+Inspect examples involving:
+
+- Negation.
+- Missing actions or entities.
+- Incorrect quantities.
+- Repetition or incomplete generation.
+- Annotated non-manual distinctions.
+
+A small BLEU improvement is not automatically reliable, and a high overlap score can coexist with an important meaning error.
+
+### Proposed Results Table
+
+| Model | BLEU-4 ↑ | chrF ↑ | Gloss WER ↓ | Qualitative observations |
+|---|---|---|---|---|
+| Hand-only baseline | Not run | Not run | N/A | To be analysed |
+| Hand + face | Not run | Not run | N/A unless recognition is added | To be analysed |
+| Hand + shifted face | Not run | Not run | Same applicability rule | To be analysed |
+
+Attach the exact evaluation settings to this table. Do not describe BLEU or chrF as accuracy percentages.
+
+### Main Application
+
+The reviewed papers support using complementary metrics with a reproducible scoring procedure. We can apply this by evaluating every model on matched Korean outputs and references, reserving WER for recognition, and supplementing automatic scores with targeted analysis of the non-manual information central to our project.
+
+---
 ## Paper 01 — chrF: Character n-gram F-score for Automatic MT Evaluation
 
 ### Paper Identification and Sources
 
-- **Author:** Maja Popović
-- **Year / venue:** 2015, Proceedings of the Tenth Workshop on Statistical Machine Translation
-- **Pages:** 392–395
 - **Paper page:** https://aclanthology.org/W15-3049/
-- **PDF:** https://aclanthology.org/W15-3049.pdf
-- **Citation key:** `Popovic2015chrF`
-- **Study type:** Automatic machine-translation metric evaluation against human rankings
-- **Reading focus:** Character-level overlap, precision/recall balance, and complementary evaluation of translated text
-
-**Reference:** Popović, M. (2015). chrF: character n-gram F-score for automatic MT evaluation. In *Proceedings of the Tenth Workshop on Statistical Machine Translation* (pp. 392–395).
+- **Reference:** Popović, M. (2015). chrF: character n-gram F-score for automatic MT evaluation. In *Proceedings of the Tenth Workshop on Statistical Machine Translation* (pp. 392–395).
 
 ### 1. Purpose
 
@@ -210,16 +336,8 @@ Popović (2015) introduced character n-gram precision/recall F-scores and showed
 
 ### Paper Identification and Sources
 
-- **Authors:** Necati Cihan Camgoz, Simon Hadfield, Oscar Koller, Hermann Ney, and Richard Bowden
-- **Venue / year:** CVPR, 2018
-- **Pages:** 7784–7793
 - **Paper page:** https://openaccess.thecvf.com/content_cvpr_2018/html/Camgoz_Neural_Sign_Language_CVPR_2018_paper.html
-- **PDF:** https://openaccess.thecvf.com/content_cvpr_2018/papers/Camgoz_Neural_Sign_Language_CVPR_2018_paper.pdf
-- **Citation key:** `Camgoz2018NeuralSLT`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Reading focus for Task 5:** Translation evaluation with BLEU-1 through BLEU-4 and ROUGE-L F1; distinction between translation and gloss recognition
-
-**Reference:** Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7784–7793).
+- **Reference:** Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7784–7793).
 
 ### 1. Why This Paper Matters for Evaluation
 
@@ -368,15 +486,8 @@ Camgoz et al. (2018) evaluated sign language translation with BLEU-1 through BLE
 
 ### Paper Identification and Sources
 
-- **Authors:** Sang-Ki Ko, Chang Jo Kim, Hyedong Jung, and Choongsang Cho
-- **Version reviewed:** Supplied arXiv:1811.11436v2, 21 June 2019
 - **Paper page:** https://arxiv.org/abs/1811.11436
-- **PDF:** https://arxiv.org/pdf/1811.11436
-- **Citation key:** `Ko2019KeypointSLT`
-- **Dataset / languages:** KETI; Korean Sign Language videos and Korean annotations
-- **Reading focus for Task 5:** Korean tokenization, multiple references, metric selection, and the difference between accuracy and overlap scores
-
-**Reference for the version reviewed:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
+- **Reference for the version reviewed:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
 
 ### 1. Why This Paper Matters for Our Evaluation
 
@@ -523,16 +634,8 @@ Ko et al. (2019) evaluated landmark-based KSL translation using Korean morpholog
 
 ### Paper Identification and Sources
 
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Venue / year:** CVPR, 2020
-- **Version reviewed:** Supplied arXiv:2003.13830v1, 30 March 2020
 - **Paper page:** https://arxiv.org/abs/2003.13830
-- **PDF:** https://arxiv.org/pdf/2003.13830
-- **Citation key:** `Camgoz2020SignLanguageTransformers`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Reading focus for Task 5:** Separate recognition and translation metrics, protocol labels, checkpoint selection, and decoding controls
-
-**Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
+- **Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
 
 ### 1. Why This Paper Matters
 
@@ -694,16 +797,8 @@ Camgoz et al. (2020) use WER for gloss recognition and BLEU for sentence transla
 
 ### Paper Identification and Sources
 
-- **Authors:** Kishore Papineni, Salim Roukos, Todd Ward, and Wei-Jing Zhu
-- **Venue / year:** 40th Annual Meeting of the Association for Computational Linguistics (ACL), 2002
-- **Pages:** 311–318
 - **Paper page:** https://aclanthology.org/P02-1040/
-- **PDF:** https://aclanthology.org/P02-1040.pdf
-- **Citation key:** `Papineni2002BLEU`
-- **Study type:** Introduction and human-judgment evaluation of an automatic translation metric
-- **Reading focus:** Modified precision, clipping, multiple references, brevity penalty, and corpus-level aggregation
-
-**Reference:** Papineni, K., Roukos, S., Ward, T., & Zhu, W.-J. (2002). BLEU: a Method for Automatic Evaluation of Machine Translation. In *Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics* (pp. 311–318).
+- **Reference:** Papineni, K., Roukos, S., Ward, T., & Zhu, W.-J. (2002). BLEU: a Method for Automatic Evaluation of Machine Translation. In *Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics* (pp. 311–318).
 
 ### 1. Purpose
 
@@ -873,18 +968,8 @@ Papineni et al. (2002) introduced BLEU using clipped n-gram precision, a geometr
 
 ## Paper 06 — A Call for Clarity in Reporting BLEU Scores
 
-### Paper Identification and Sources
-
-- **Author:** Matt Post
-- **Venue / year:** Proceedings of the Third Conference on Machine Translation: Research Papers, 2018
-- **Pages:** 186–191
 - **Paper page:** https://aclanthology.org/W18-6319/
-- **PDF:** https://aclanthology.org/W18-6319.pdf
-- **Citation key:** `Post2018ClarityBLEU`
-- **Study type:** Analysis of BLEU reporting and preprocessing variation; introduction of SacreBLEU
-- **Reading focus:** Comparable scores, reference handling, parameter reporting, and reproducibility
-
-**Reference:** Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. In *Proceedings of the Third Conference on Machine Translation: Research Papers* (pp. 186–191).
+- **Reference:** Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. In *Proceedings of the Third Conference on Machine Translation: Research Papers* (pp. 186–191).
 
 ### 1. Purpose
 
