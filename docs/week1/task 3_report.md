@@ -1,24 +1,109 @@
 # Week 1 — Literature Review & Baseline Design (KSL Translation)
 **Task 3: Identify limitations of manual-only translation.**
 
-**Planning stage:** No implementation or feature extraction is assumed completed. This report distinguishes evidence from the paper from proposed implications for our project.
+### What Can Be Applied to Our Project?
 
+This paper provides a linguistic framework for considering information that a manual-only translation system may omit. At this Week 1 stage, the following are possible applications, not completed implementations.
+
+#### 1. Consider Meaning Beyond Individual Signs
+
+The paper distinguishes three overlapping aspects of meaning:
+
+| Aspect | Question for our project |
+|---|---|
+| Representational | Does the translation preserve the actions, entities, and circumstances expressed? |
+| Interactive | Does it preserve relevant emphasis, stance, or viewer-directed meaning? |
+| Compositional | Does it preserve relationships and organization across the utterance? |
+
+These categories could guide qualitative error analysis. They are not separate model outputs or automatic evaluation metrics unless we develop and validate suitable annotations.
+
+#### 2. Include Facial Information for a Specific Reason
+
+Rather than adding facial features simply because they are available, we could select signals related to a defined research question.
+
+Possible candidates include:
+
+- Eyebrow movement and eye opening.
+- Head orientation and movement.
+- Mouth configuration.
+- Gaze-related information, if it can be estimated reliably.
+
+The paper motivates considering these resources in context. It does not establish fixed rules such as “raised eyebrows always indicate a question.”
+
+A geometric measurement is also not a grammatical label: eyebrow height alone cannot establish focus or stance.
+
+#### 3. Preserve Coordination Across Time
+
+The paper uses ELAN to examine manual and non-manual activity on a shared timeline.
+
+We could follow this principle by retaining:
+
+- Video IDs and frame indices or timestamps.
+- Separate hand and facial feature sequences.
+- Validity masks for missing detections.
+- The timing relationship between the original streams.
+
+Preserving this relationship does not mean forcing related hand and facial events to occur simultaneously. Facial activity may begin before a manual sign or continue across several signs.
+
+#### 4. Create a Small Annotated Analysis Subset
+
+If qualified KSL assistance is available, we could annotate a small subset using separate tiers:
+
+| Annotation tier | Possible content |
+|---|---|
+| Manual activity | Sign identity and relevant movement intervals |
+| Non-manual activity | Observable eyebrow, eye, mouth, or head behaviour |
+| Discourse interpretation | Independently reviewed focus, emphasis, or stance |
+| Translation | Reference Korean sentence and any relevant interpretive notes |
+
+Keep observable behaviour separate from its interpretation. For example, annotate an eyebrow movement first; do not automatically label it “focus” without considering the discourse.
+
+This would support careful analysis without requiring full linguistic annotation of the entire training corpus.
+
+#### 5. Compare Manual-Only and Multimodal Models
+
+A possible evaluation plan is:
+
+| Experiment | Purpose |
+|---|---|
+| Manual-only temporal baseline | Establish performance without facial observations |
+| Manual + facial information | Test whether selected non-manual features help |
+| Facial masking or removal | Examine dependence on facial observations |
+| Temporally shifted facial input | Test sensitivity to relative hand–face timing |
+
+These experiments are our proposed extensions. The paper itself does not train or compare translation models.
+
+Use consistent data splits and training settings, and control for model size, missing detections, and artifacts introduced by masking or shifting.
+
+#### 6. Evaluate What Ordinary Text Metrics May Miss
+
+A translation may preserve lexical content while losing a subtle emphasis or stance distinction. If the reference Korean sentence does not express that distinction, BLEU may not detect the loss.
+
+If such distinctions are central to our project, we could supplement translation metrics with:
+
+- Qualitative analysis of selected errors.
+- Qualified KSL assessment.
+- A separately annotated focus-sensitive evaluation subset.
+
+These additional assessments require clear criteria. We should not claim that a model preserves discourse meaning solely because its attention map highlights a face region.
+
+#### 7. Use the Paper as Motivation, Not Proof of Model Superiority
+
+The study is a small qualitative analysis of selected KSL excerpts. It supports investigating multimodal meaning but does not prove that adding facial features will improve our translation scores.
+
+A suitable project hypothesis is:
+
+> Manual-only representations may omit non-manual information relevant to KSL discourse. We will investigate whether selected facial signals and their relative timing improve translation or performance on specifically annotated examples.
+
+#### Main Application
+
+The most useful contribution is a framework for asking what information our translation preserves or loses. We can use it to guide feature selection, time-aligned annotation, and qualitative evaluation alongside controlled manual-only and multimodal experiments.
+
+---
 ## Paper 01 — Visual prosody in Korean Sign Language: (non)manual cues for boundary and prominence
 
-### Paper Identification and Sources
-
-- **Authors:** Jungah Lee and Youngju Choi
-- **Journal / year:** Frontiers in Psychology, 2025
-- **Published:** 21 October 2025
-- **Volume / article:** 16:1601842
-- **DOI:** 10.3389/fpsyg.2025.1601842
 - **Article:** https://doi.org/10.3389/fpsyg.2025.1601842
-- **Citation key:** `LeeChoi2025VisualProsodyKSL`
-- **Language studied:** Korean Sign Language (KSL)
-- **Study type:** Controlled linguistic production experiment with statistical analysis
-- **Reading focus:** Non-manual signals, prominence, prosodic position, and information a hand-only representation may omit
-
-**Reference:** Lee, J., & Choi, Y. (2025). Visual prosody in Korean Sign Language: (non)manual cues for boundary and prominence. *Frontiers in Psychology, 16*, 1601842. https://doi.org/10.3389/fpsyg.2025.1601842
+- **Reference:** Lee, J., & Choi, Y. (2025). Visual prosody in Korean Sign Language: (non)manual cues for boundary and prominence. *Frontiers in Psychology, 16*, 1601842. https://doi.org/10.3389/fpsyg.2025.1601842
 
 ### 1. Why This Paper Matters for Task 3
 
@@ -199,18 +284,8 @@ Lee and Choi (2025) examined manual and non-manual cues to prominence and Accent
 
 ## Paper 02 — Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis
 
-### Paper Identification and Sources
-
-- **Authors:** Lipisha Chaudhary, Fei Xu, and Ifeoma Nwogu
-- **Year / version reviewed:** Supplied arXiv:2409.08162v1, 12 September 2024
 - **Paper page:** https://arxiv.org/abs/2409.08162
-- **PDF:** https://arxiv.org/pdf/2409.08162
-- **Citation key:** `Chaudhary2024CrossAttentionInfluence`
-- **Datasets / languages:** PHOENIX14T (German Sign Language) and ASLing (American Sign Language)
-- **Study type:** Translation architecture, modality comparisons, and attention analysis
-- **Reading focus for Task 3:** What manual-only inputs omit; strength of evidence for facial contribution; limitations of attention-based influence claims
-
-**Reference for the version reviewed:** Chaudhary, L., Xu, F., & Nwogu, I. (2024). *Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis*. arXiv:2409.08162v1.
+- **Reference for the version reviewed:** Chaudhary, L., Xu, F., & Nwogu, I. (2024). *Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis*. arXiv:2409.08162v1.
 
 **Relation to Task 2:** This paper also appears in the architecture review. Here, the emphasis is the evidence about manual-only translation and its limits, rather than a full repetition of the architecture discussion.
 
@@ -343,18 +418,8 @@ Chaudhary et al. (2024) studied manual and non-manual sign information using sep
 
 ## Paper 03 — Multi-channel Transformers for Multi-articulatory Sign Language Translation
 
-### Paper Identification and Sources
-
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Year / version reviewed:** Supplied arXiv:2009.00299v1, 1 September 2020
 - **Paper page:** https://arxiv.org/abs/2009.00299
-- **PDF:** https://arxiv.org/pdf/2009.00299
-- **Citation key:** `Camgoz2020MultiChannel`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Study type:** Single-channel and multi-channel translation experiments
-- **Reading focus for Task 3:** Information available beyond hands; fusion limitations; evidence for complementary articulators
-
-**Reference for the version reviewed:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Multi-channel Transformers for Multi-articulatory Sign Language Translation*. arXiv:2009.00299v1.
+- **Reference for the version reviewed:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Multi-channel Transformers for Multi-articulatory Sign Language Translation*. arXiv:2009.00299v1.
 
 **Relation to Task 2:** The architecture is reviewed in Task 2. Here, the emphasis is what the experiments establish about a hand-focused translation baseline and what remains uncertain.
 
@@ -491,20 +556,7 @@ Camgoz et al. (2020) evaluated hand, mouthing, and pose information for sign lan
 
 ## Paper 04 — Visual Grammar as a Theoretical Framework for Sign Language Analysis: A Multimodal Study of Korean Sign Language
 
-### Paper Identification and Sources
-
-- **Authors:** Seonhye Lee, Ziyun Dai, and Se-Eun Jhang
-- **Year:** 2025, as printed in the supplied article
-- **Journal:** Sign Languages and Linguistics Convergence Research
-- **Volume / issue / pages:** 2(2), 137–162
-- **Citation key:** `LeeDaiJhang2025VisualGrammar`
-- **Source reviewed:** User-supplied PDF, *Visual Grammar as a Theoretical Framework for Sign Language Analysis.pdf*
-- **Underlying video resource:** National Institute of Korean Language KSL Nuri Dictionary, https://ksldict.korean.go.kr/kslserv
-- **Language:** Korean Sign Language (KSL)
-- **Study type:** Exploratory qualitative discourse analysis using Visual Grammar and time-aligned ELAN annotation
-- **Reading focus:** Meaning distributed across manual, non-manual, and spatial–temporal resources
-
-**Reference:** Lee, S., Dai, Z., & Jhang, S.-E. (2025). Visual Grammar as a Theoretical Framework for Sign Language Analysis: A Multimodal Study of Korean Sign Language. *Sign Languages and Linguistics Convergence Research, 2*(2), 137–162.
+- **Reference:** Lee, S., Dai, Z., & Jhang, S.-E. (2025). Visual Grammar as a Theoretical Framework for Sign Language Analysis: A Multimodal Study of Korean Sign Language. *Sign Languages and Linguistics Convergence Research, 2*(2), 137–162.
 
 The supplied PDF does not provide a clearly identified article DOI in its extracted bibliographic text, so no unverified DOI is added here.
 
