@@ -123,22 +123,4 @@ Keep splits, references, scoring, and other conditions comparable; disclose mode
 
 For timing shifts, control boundaries, padding, missing detections, and sequence length. A decrease shows sensitivity to the perturbation; further analysis is needed to connect it specifically to linguistic timing.
 
-## 9. Decisions Still Requiring Team Agreement
 
-- [ ] Dataset and initial subset.
-- [ ] Official or grouped split and intended generalization claim.
-- [ ] Hand and facial feature definitions, coordinate conventions, and extraction tools.
-- [ ] Shared video IDs, timestamps, sampling schedule, and validity-mask format.
-- [ ] Missing-detection and normalization policies.
-- [ ] Korean tokenizer, references, and fixed evaluation settings.
-- [ ] First architecture, training budget, scheduler, and stopping rule.
-- [ ] Responsibilities for extraction, integration, modelling, and evaluation.
-- [ ] Feasibility of qualified KSL review or a targeted annotated subset.
-
-## 10. Week 1 Outcome and Next Step
-
-The Week 1 design establishes a literature-informed direction: begin with a compact hand-only sentence translator, evaluate it reproducibly, and introduce facial information through controlled comparisons.
-
-This summary documents the planning work. Implementation and team agreement should be marked complete only when the corresponding artifacts and decisions exist.
-
-The next practical step is to settle the dataset split and feature contract, then build a small end-to-end prototype and verify that it can learn a tiny training subset before scaling up.
