@@ -1,23 +1,106 @@
 # Week 1 — Literature Review & Baseline Design (KSL Translation)
+**Task 1: Study CNN, RNN/LSTM, and Transformer approaches.**
 
-**Planning stage:** No implementation or feature extraction is assumed to be completed. Project pipelines, feature dimensions, and experiments below are candidate designs to evaluate after reviewing the literature.
+### What Can Be Applied to Our Project?
+
+Our project aims to investigate how hand movements and facial information contribute to Korean Sign Language translation. At this Week 1 stage, the following are possible design ideas, not completed implementations.
+
+#### 1. Separate Spatial and Temporal Modelling
+
+The paper separates learning what a sign looks like from learning how it develops over time.
+
+- **Spatial modelling:** Represent hand shapes, positions, and facial information in individual frames.
+- **Temporal modelling:** Learn how those representations change across a sequence.
+
+We could investigate either of these input approaches:
+
+| Candidate approach | Frame representation | Temporal model |
+|---|---|---|
+| Image-based | CNN features from hand and face crops | LSTM, BLSTM, or Transformer |
+| Keypoint-based | Projected hand landmarks and facial features | LSTM, BLSTM, or Transformer |
+
+The keypoint-based option would be our adaptation; this paper evaluates dominant-hand image crops.
+
+#### 2. Consider a BLSTM as a Temporal Baseline
+
+A BLSTM processes a sequence in both forward and backward directions. This lets a frame’s representation incorporate information from earlier and later frames.
+
+For a recorded sign-language video, this could help interpret movements whose meaning becomes clearer from surrounding context.
+
+A possible translation baseline is:
+
+**Hand and face representations → BLSTM encoder → attention-based text decoder → Korean sentence**
+
+The text decoder is an addition for our project. The paper itself predicts gloss sequences rather than natural-language sentences.
+
+Because a BLSTM uses future frames, this baseline would suit offline video translation. A strictly live system would need a different approach or limited look-ahead.
+
+#### 3. Explore Temporal Convolution for Local Movement
+
+The paper combines temporal convolution with recurrent modelling:
+
+- **Temporal convolution:** Captures short movement patterns across neighbouring frames.
+- **BLSTM:** Models broader sequence context.
+
+We could test whether temporal convolution before the encoder helps represent short hand movements or changes in facial features.
+
+However, temporal pooling reduces time resolution. Excessive pooling could remove brief facial cues or obscure the timing differences we want to investigate.
+
+#### 4. Use CTC Only When Suitable Gloss Labels Are Available
+
+If our chosen dataset provides ordered gloss sequences, CTC could support a recognition baseline without requiring exact sign timestamps.
+
+**Visual features → temporal encoder → gloss probabilities → CTC training**
+
+This could help us evaluate whether the model learns useful sign representations before attempting full translation.
+
+CTC alone would not generate a grammatically reordered Korean sentence. A translation decoder would still be needed.
+
+If the dataset contains only sentence translations, we cannot directly apply this paper’s gloss-supervised training procedure without obtaining suitable gloss annotations.
+
+#### 5. Consider Staged Training if End-to-End Learning Is Difficult
+
+The paper suggests a possible training strategy:
+
+1. Train an initial recognition model.
+2. Generate approximate video-to-gloss alignment distributions.
+3. Use these distributions to improve the visual feature extractor.
+4. Refine the sequence model using the improved features.
+
+This may be useful if a future image-based model struggles to learn visual features from limited data.
+
+However, staged training adds complexity and can propagate errors from the initial alignment estimates. We should first establish a simple baseline and consider this strategy only if experiments justify it.
+
+#### 6. Adapt the Ideas to Our Hand–Face Timing Question
+
+The paper studies alignment between video segments and gloss labels. Our project would investigate a different relationship: the timing between hand movements and facial information.
+
+A possible controlled experiment is:
+
+| Experiment | Input | Question |
+|---|---|---|
+| Hand-only baseline | Hand features | How well can the model translate using manual information? |
+| Aligned hand + face | Hand and face features from matching timestamps | Does adding facial information improve translation? |
+| Temporally shifted face | Hand features with facial features shifted earlier or later | Does correct relative timing affect translation quality? |
+
+These experiments are proposed extensions, not experiments conducted in Cui et al. (2017).
+
+We should keep the data split, model settings, and evaluation procedure consistent. Shifting must also handle sequence boundaries and missing detections carefully.
+
+Improvement from adding facial features would show that facial information is useful. Additional degradation after shifting facial features would provide evidence that the model benefits from their temporal alignment, although it would not by itself prove understanding of facial grammar.
+
+#### Main Takeaway for Our Project
+
+This paper provides ideas for combining spatial features with temporal modelling and learning recognition from weak temporal supervision. We could use these ideas to design a baseline, then add a sentence decoder and controlled hand–face experiments to address our translation research question.
+
+---
 
 ## Paper 01 — Neural Sign Language Translation (Camgoz et al., 2018)
 
 ### Paper identification and sources
 
-- **Title:** Neural Sign Language Translation
-- **Authors:** Necati Cihan Camgoz, Simon Hadfield, Oscar Koller, Hermann Ney, and Richard Bowden
-- **Venue / year:** IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2018
-- **Pages:** 7784–7793
 - **Paper page:** https://openaccess.thecvf.com/content_cvpr_2018/html/Camgoz_Neural_Sign_Language_CVPR_2018_paper.html
-- **PDF:** https://openaccess.thecvf.com/content_cvpr_2018/papers/Camgoz_Neural_Sign_Language_CVPR_2018_paper.pdf
-- **Citation key:** `Camgoz2018NeuralSLT`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Model family:** CNN + attention-based RNN encoder–decoder
-- **Reading focus:** Recognition versus translation, temporal modelling, attention, and gloss-based baselines
-
-**Reference:** Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7784–7793).
+- **Reference:** Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7784–7793).
 
 ### 1. Brief Model Background
 
@@ -148,19 +231,8 @@ Camgoz et al. (2018) formulated sign language translation as a sequence-to-seque
 
 ## Paper 02 — Neural Sign Language Translation based on Human Keypoint Estimation (Ko et al.)
 
-### Paper Identification and Sources
-
-- **Title:** Neural Sign Language Translation based on Human Keypoint Estimation
-- **Authors:** Sang-Ki Ko, Chang Jo Kim, Hyedong Jung, and Choongsang Cho
-- **Version reviewed:** Uploaded arXiv manuscript, arXiv:1811.11436v2, revised 21 June 2019
 - **Paper page:** https://arxiv.org/abs/1811.11436
-- **PDF:** https://arxiv.org/pdf/1811.11436
-- **Citation key:** `Ko2019KeypointSLT`
-- **Dataset / languages:** KETI; Korean Sign Language videos and Korean text
-- **Model families:** Keypoint-based recurrent encoder–decoder models, with and without attention, and a Transformer
-- **Reading focus:** Keypoint representation, normalization, temporal modelling, and baseline comparison
-
-**Reference for the version reviewed:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
+- **Reference:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
 
 ### 1. Purpose and Problem
 
@@ -271,20 +343,8 @@ Ko et al. investigated Korean Sign Language translation using normalized human k
 
 ## Paper 03 — Sign Language Transformers (Camgoz et al., 2020)
 
-### Paper Identification and Sources
-
-- **Full title:** Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Venue / year:** CVPR, 2020
-- **Version reviewed:** Uploaded arXiv manuscript, arXiv:2003.13830v1, 30 March 2020
 - **Paper page:** https://arxiv.org/abs/2003.13830
-- **PDF:** https://arxiv.org/pdf/2003.13830
-- **Citation key:** `Camgoz2020SignLanguageTransformers`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Model family:** CNN spatial embeddings + Transformer encoder–decoder, with auxiliary CTC gloss recognition
-- **Reading focus:** Transformer architecture, joint recognition and translation, and gloss supervision
-
-**Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
+- **Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
 
 ### 1. Purpose and Problem
 
@@ -394,19 +454,8 @@ Camgoz et al. (2020) proposed a Transformer architecture that jointly learns con
 
 ### Paper Identification and Sources
 
-- **Title:** Recurrent Convolutional Neural Networks for Continuous Sign Language Recognition by Staged Optimization
-- **Authors:** Runpeng Cui, Hu Liu, and Changshui Zhang
-- **Venue / year:** CVPR, 2017
-- **Pages:** 7361–7369
 - **Paper page:** https://openaccess.thecvf.com/content_cvpr_2017/html/Cui_Recurrent_Convolutional_Neural_CVPR_2017_paper.html
-- **PDF:** https://openaccess.thecvf.com/content_cvpr_2017/papers/Cui_Recurrent_Convolutional_Neural_CVPR_2017_paper.pdf
-- **Citation key:** `Cui2017StagedRecognition`
-- **Task:** Continuous sign language recognition (video → gloss sequence)
-- **Dataset:** RWTH-PHOENIX-Weather multi-signer 2014
-- **Model family:** CNN + temporal convolution/pooling + bidirectional LSTM + CTC, trained by staged optimization
-- **Reading focus:** CNN/LSTM roles, weak supervision, alignment proposals, and staged training
-
-**Reference:** Cui, R., Liu, H., & Zhang, C. (2017). Recurrent Convolutional Neural Networks for Continuous Sign Language Recognition by Staged Optimization. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7361–7369).
+- **Reference:** Cui, R., Liu, H., & Zhang, C. (2017). Recurrent Convolutional Neural Networks for Continuous Sign Language Recognition by Staged Optimization. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition* (pp. 7361–7369).
 
 ### 1. Purpose and Problem
 
@@ -539,6 +588,4 @@ Cui et al. (2017) proposed a CNN–temporal convolution–BLSTM architecture for
 | Main evaluation here | WER | Translation metrics such as BLEU |
 | Main lesson | CNN/BLSTM temporal representation and staged recognition training | Mapping visual or gloss representations into natural language |
 
-## Task Identification
 
-**Task 1: Study CNN, RNN/LSTM, and Transformer approaches.**
