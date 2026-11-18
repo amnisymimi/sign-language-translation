@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data, features and training outputs (never commit)
+data/
+runs/
+*.pt
+*.pth
