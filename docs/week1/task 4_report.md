@@ -1,9 +1,111 @@
 # Week 1 — Literature Review & Baseline Design (KSL Translation)
-**Task 3: Design a hand-only baseline model.**
+**Task 4: Design a hand-only baseline model.**
 
-**Document:** task4_report.md. The task label above follows the requested wording exactly.
+## What Can Be Applied to Our Project?
 
-**Status:** Proposed Week 1 design. No feature extraction, dataset preparation, model implementation, or results are assumed completed. Hyperparameters below are starting choices, not paper-reported optimal settings for our project.
+Our project investigates whether facial information and its timing relative to hand movements improve Korean Sign Language translation. A hand-only baseline provides the reference needed to evaluate those additions.
+
+At this Week 1 stage, the following is a proposed implementation plan.
+
+### 1. Start with a Simple Hand-to-Text Model
+
+A suitable initial candidate is:
+
+**Video → hand landmark extraction → normalization → feature projection → GRU encoder → Bahdanau attention → GRU decoder → Korean sentence**
+
+| Component | Application |
+|---|---|
+| Hand landmark extraction | Represent both hands without explicitly including facial information |
+| Normalization | Reduce irrelevant coordinate variation while preserving meaningful movement |
+| Feature projection | Adapt numerical hand features to the encoder’s input representation |
+| GRU encoder | Learn how hand configurations change over time |
+| Attention | Connect encoded input positions with each generated token |
+| GRU decoder | Generate the Korean sentence sequentially |
+
+This combines ideas from the reviewed papers. It is our proposed adaptation, not an exact reproduction of one paper.
+
+### 2. Use Each Paper for a Specific Design Choice
+
+| Paper | Idea we can apply |
+|---|---|
+| Camgoz et al. (2018) | Treat the task as sentence translation rather than individual-sign classification |
+| Ko et al. (2019) | Use structured landmark sequences as translation inputs |
+| Kim et al. (2022) | Train without gloss labels and investigate normalization and temporal sampling |
+| Camgoz et al. (2020) | Consider a Transformer comparison and distinguish translation-only training from gloss-supervised joint training |
+
+The papers motivate these choices, but do not establish that our exact hand-only configuration will be optimal.
+
+### 3. Define a Fair Manual Baseline
+
+The translator should receive only the agreed hand features and detection-validity information.
+
+Avoid passing facial landmarks, head orientation, or full-frame appearance features into a model described as strictly hand-only.
+
+At the same time, preserve useful manual information:
+
+- Both hands’ configurations.
+- Wrist trajectories.
+- Relative hand positions.
+- Movement order and timing.
+- Missing-detection indicators.
+
+Independently centering every hand in every frame could remove important motion and spatial relationships, so normalization must be chosen carefully.
+
+### 4. Keep the Baseline Compatible with Later Facial Inputs
+
+Store video identifiers, frame indices or timestamps, and validity masks alongside the extracted hand features.
+
+When facial features are introduced later, they should refer to the same source videos and timeline.
+
+This allows us to change the input representation while keeping dataset splits, target sentences, and evaluation procedures consistent.
+
+### 5. Compare Models in Stages
+
+| Stage | Model | Question |
+|---|---|---|
+| A | Hand-only translation | What can the chosen manual representation achieve? |
+| B | Hand + face with simple fusion | Does adding the selected facial information help? |
+| C | Hand + face with separate streams | Does structured temporal interaction help beyond simple fusion? |
+| D | Hand + temporally shifted face | Is performance sensitive to relative timing? |
+
+Adding a Transformer is a separate architecture comparison. It should not be confused with testing the effect of facial information.
+
+We should account for model size and training-budget differences when interpreting improvements.
+
+### 6. Match Supervision to Available Annotations
+
+If the dataset provides videos paired with Korean sentences, we can train the proposed model using sentence-level translation loss without gloss labels.
+
+If gloss annotations are also available, auxiliary CTC recognition could be investigated later.
+
+CTC is optional for this baseline. It should not be added simply because another paper uses it.
+
+### 7. Evaluate More Than One Score
+
+Use a documented Korean tokenization and evaluation pipeline, then inspect generated examples as well as automatic metrics.
+
+For the later multimodal comparison, ask:
+
+- Does the model preserve the main actions and entities?
+- Does facial input improve particular examples consistently?
+- Are differences caused by extraction failures or model capacity?
+- Does the reference text actually express the non-manual distinction being studied?
+
+A higher BLEU score alone would not prove understanding of facial grammar.
+
+### 8. Interpret the Baseline Carefully
+
+A weak hand-only result could reflect poor extraction, unsuitable normalization, limited data, or training problems—not necessarily insufficient manual information.
+
+Likewise, a strong result on a small repeated sentence inventory would not establish unrestricted KSL translation ability.
+
+Before drawing conclusions, verify that the baseline learns the training task, generates sentences without reference-token assistance at evaluation, and generalizes under the intended data split.
+
+### Main Application
+
+The hand-only model establishes a controlled starting point. We can then investigate whether selected facial features and their original timing provide measurable benefits, while keeping the rest of the translation pipeline as comparable as possible.
+---
+
 
 ## 1. Baseline Goal
 
@@ -19,32 +121,24 @@ The output must be a sentence, not merely a sign class or gloss sequence. A glos
 
 ### [P1] Neural Sign Language Translation
 
-- **Authors:** Necati Cihan Camgoz, Simon Hadfield, Oscar Koller, Hermann Ney, and Richard Bowden
-- **Venue / year:** CVPR 2018
 - **Source:** https://openaccess.thecvf.com/content_cvpr_2018/html/Camgoz_Neural_Sign_Language_CVPR_2018_paper.html
 - **Contribution to our design:** Formulate translation as a video-to-text sequence problem and use attention-based recurrent encoding and decoding.
 - **Adaptation:** Replace raw-frame CNN appearance features with hand-landmark features. This is our proposed adaptation, not a hand-only experiment reproduced from the paper.
 
 ### [P2] Neural Sign Language Translation based on Human Keypoint Estimation
 
-- **Authors:** Sang-Ki Ko, Chang Jo Kim, Hyedong Jung, and Choongsang Cho
-- **Version reviewed:** arXiv:1811.11436v2, June 2019
 - **Source:** https://arxiv.org/abs/1811.11436
 - **Contribution to our design:** Translate structured landmark sequences; consider coordinate normalization, frame sampling, and a GRU-based attention model.
 - **Qualification:** The paper uses face, hands, and body keypoints, not our proposed hand-only input. Its experiments also compare a Transformer.
 
 ### [P3] Keypoint based Sign Language Translation without Glosses
 
-- **Authors:** Youngmin Kim, Minji Kwak, Dain Lee, Yeongeun Kim, and Hyeongboo Baek
-- **Version reviewed:** arXiv:2204.10511v2, June 2022
 - **Source:** https://arxiv.org/abs/2204.10511
 - **Contribution to our design:** Use keypoint sequences with a GRU–Bahdanau-attention translator without requiring gloss supervision; treat normalization and frame selection as substantive design choices.
 - **Qualification:** The paper proposes body-part-specific normalization and stochastic augmentation/skip sampling. We will start with a simpler documented pipeline and test such extensions separately. The paper’s KETI split is randomly constructed, so its scores are not a signer-independent performance target for our project.
 
 ### [P4] Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation
 
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Venue / year:** CVPR 2020; supplied arXiv:2003.13830v1
 - **Source:** https://arxiv.org/abs/2003.13830
 - **Contribution to our design:** Provides a Transformer alternative and the distinction between translation-only learning and joint CTC gloss recognition/translation.
 - **Qualification:** The joint approach needs gloss supervision. Our initial baseline does not include a CTC head. A hand-landmark Transformer would be an adaptation of its visual input stage.
