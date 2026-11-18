@@ -1,21 +1,230 @@
 # Week 1 — Literature Review & Baseline Design (KSL Translation)
 **Task 6: Define the initial training and evaluation strategy.**
 
-**Planning stage:** No dataset preparation, feature extraction, implementation, training, or experimental results are assumed completed. Paper-reported settings and proposed project choices are separated below.
+## What Can Be Applied to Our Project?
 
+Our project investigates whether facial information and its timing relative to hand movements improve Korean Sign Language translation. The reviewed papers inform a staged training and evaluation strategy, beginning with a hand-only reference model.
+
+At this Week 1 stage, the following is a proposed plan. No data preparation, feature extraction, implementation, or training is assumed complete.
+
+### 1. Give Each Paper a Specific Role
+
+| Paper | Principle we can apply |
+|---|---|
+| Ko et al. — Human Keypoint Estimation | Translate structured visual sequences into Korean text; document normalization, sampling, and tokenization |
+| Camgoz et al. — Sign Language Transformers | Separate recognition from translation objectives and use validation to guide model and decoding choices |
+| Kim et al. — Keypoint Translation without Glosses | Establish sentence-supervised training and test preprocessing through controlled ablations |
+| Zhou et al. — GFSLT-VLP | Consider visual–language pretraining as a later experiment and account for augmentation interactions |
+| Chen et al. — Multi-Modality Transfer Learning | Document component initialization, freezing, supervision, and learning rates when transferring pretrained models |
+
+These principles motivate our design. They do not establish that our exact configuration will be optimal.
+
+### 2. Audit the Dataset Before Training
+
+First confirm:
+
+- Which KSL dataset and subset we will use.
+- Whether every selected video has a corresponding Korean sentence.
+- Whether gloss sequences and signer/session identifiers are available.
+- Whether both hands and relevant facial regions are visible.
+- Whether repeated recordings or alternate camera views can be identified.
+
+Create a manifest linking each video to its references, available metadata, and assigned split.
+
+The sentence references must also be checked for our research question. If they do not express a particular non-manual distinction, ordinary translation metrics may not measure whether that distinction is preserved.
+
+### 3. Freeze the Data Split
+
+Use suitable official splits where available. Otherwise, choose a grouped split that matches the intended generalization claim.
+
+For example, evaluating unseen signers requires holding out signer identities rather than randomly dividing videos.
+
+Keep related recordings, alternate views, and augmented copies within the same partition. Fit dataset-dependent preprocessing and tokenizers using training data only.
+
+| Partition | Purpose |
+|---|---|
+| Training | Learn model parameters and perform project-specific pretraining |
+| Validation | Select hyperparameters, checkpoints, and decoding settings |
+| Test | Evaluate the finalized experimental configurations |
+
+Do not claim signer-independent evaluation if signer identities cannot be verified.
+
+### 4. Establish a Compact Hand-Only Baseline
+
+A proposed starting architecture is:
+
+**Video → hand landmark extraction → normalization → feature projection → GRU encoder → Bahdanau attention → GRU decoder → Korean sentence**
+
+Train the translator directly from video–sentence pairs using target-token cross-entropy, excluding padding.
+
+This combines ideas from the reviewed papers. It is our adaptation rather than an exact reproduction of one system.
+
+The translator should receive the agreed hand features and validity information. Preserve useful wrist trajectories and relative hand positions when choosing normalization.
+
+### 5. Use a Small, Explicit Starting Configuration
+
+| Item | Proposed initial choice |
+|---|---|
+| Optimizer | Adam |
+| Initial learning rate | 0.001 |
+| Batch size | Start at 16; adjust for sequence lengths and memory |
+| Hidden dimension | 256 |
+| Dropout | Start at 0.2 on appropriate representations |
+| Gradient clipping | Global norm 1.0 |
+| Maximum training duration | Up to 50 epochs |
+| Checkpoint selection | Validation corpus BLEU-4 from freely generated sentences |
+| Initial decoding | Greedy decoding |
+| Repeated training | Prefer three seeds when feasible |
+
+These are project starting choices, not validated settings.
+
+Use one coherent learning-rate and stopping policy. For example, a validation-driven learning-rate reduction must occur early enough to allow further training before early stopping.
+
+If using a single-layer GRU, apply explicit dropout where intended; built-in inter-layer dropout does not provide regularization between nonexistent recurrent layers.
+
+### 6. Verify the Pipeline Before Full Training
+
+Before interpreting model performance:
+
+1. Manually check several video–reference pairs.
+2. Inspect extracted features, timestamps, and missing detections.
+3. Verify input lengths, padding masks, and attention masks.
+4. Confirm that target padding is excluded from the loss.
+5. Check beginning-of-sentence and end-of-sentence handling.
+6. Attempt to fit a tiny training subset.
+7. Inspect freely generated outputs.
+
+During training, shifted reference tokens may be used as decoder inputs. During evaluation, the decoder must generate from its own previous predictions.
+
+Successful tiny-subset fitting is a debugging check, not evidence of generalization.
+
+### 7. Treat Preprocessing as an Experimental Factor
+
+Begin with deterministic, order-preserving sampling and a documented normalization method.
+
+Then test changes separately:
+
+| Experiment | Main factor changed |
+|---|---|
+| Normalization comparison | Coordinate transformation |
+| Sampling comparison | Temporal resolution |
+| Augmentation comparison | Training-time variation |
+| Architecture comparison | Temporal encoder |
+
+Keep validation and test processing deterministic initially.
+
+Save original frame indices or timestamps and distinguish missing detections from sequence padding. Later hand and face streams should use the same source timeline.
+
+### 8. Add Facial Information Under Matched Conditions
+
+Once the hand-only pipeline is reliable, compare:
+
+| Condition | Purpose |
+|---|---|
+| Hand-only | Establish the manual reference |
+| Hand + face with simple fusion | Test whether selected facial information helps |
+| Separate hand/face encoders with fusion | Test whether a more structured interaction helps |
+| Hand + temporally shifted face | Examine sensitivity to relative timing |
+
+Keep splits, references, scoring, and training procedures comparable. Report differences in parameter counts and training budgets.
+
+For a timing perturbation experiment, keep the trained model fixed and shift the facial sequence at evaluation. Control sequence boundaries, padding, and missing detections.
+
+A performance decrease indicates sensitivity to the perturbation. It does not by itself prove understanding of facial grammar.
+
+### 9. Reserve Transfer Learning for a Separate Extension
+
+The pretraining papers suggest possible later improvements:
+
+- Pretrain paired visual and textual representations.
+- Adapt a suitable pretrained language model.
+- Use a learned mapper between incompatible representations.
+- Freeze selected pretrained components to reduce training cost.
+- Apply smaller learning rates to pretrained parameters than to new layers.
+
+These options should follow a working supervised baseline.
+
+Check Korean language support, tokenizer compatibility, memory requirements, and input interfaces before choosing a pretrained model.
+
+Record external weights, training sources, additional optimization steps, and frozen layers. Do not introduce pretraining and facial input simultaneously if the aim is to isolate the facial contribution.
+
+### 10. Match Supervision to Available Labels
+
+| Available annotations | Suitable initial objective |
+|---|---|
+| Korean sentence pairs | Translation cross-entropy |
+| Sentence pairs plus usable gloss sequences | Translation loss; optional auxiliary CTC |
+| Paired videos and sentences for pretraining | Optional contrastive or reconstruction objectives |
+
+MMTLB uses gloss supervision, whereas GFSLT-VLP is gloss-free. These methods therefore have different annotation requirements.
+
+Gloss supervision is not a prerequisite for our proposed first baseline. If CTC is added, verify that target sequences are compatible with the encoder’s temporal output lengths.
+
+### 11. Use a Fixed Korean Evaluation Procedure
+
+Report corpus BLEU-4 and chrF for generated Korean sentences. Optional ROUGE-L can support comparison with reviewed studies.
+
+Document:
+
+- Text reconstruction from model tokens.
+- Korean evaluation tokenization.
+- Unicode, punctuation, and spacing policies.
+- Scorer versions and exact configurations.
+- Reference counts and video-to-reference mappings.
+- Decoding settings and maximum generation length.
+
+Use gloss WER only if the model produces gloss sequences with corresponding references.
+
+BLEU and chrF are reference-overlap scores, not accuracy percentages.
+
+### 12. Combine Scores with Error Analysis
+
+Inspect translations for:
+
+- Missing or incorrect actions and entities.
+- Negation and quantity errors.
+- Repetition and incomplete generation.
+- Failures associated with poor feature extraction.
+- Differences involving independently identified non-manual cues.
+
+Where feasible, use qualified KSL assistance to assess a small annotated subset relevant to facial meaning.
+
+Attention maps may support inspection, but they cannot replace controlled comparisons or linguistic assessment.
+
+### 13. Save Enough Information to Reproduce Results
+
+For every run, retain:
+
+- Dataset manifest and split definitions.
+- Extraction, normalization, and sampling settings.
+- Tokenizer artifacts.
+- Model and optimizer configuration.
+- Random seed and checkpoint-selection rule.
+- Selected checkpoint.
+- Generated translations and reference mappings.
+- Metric settings and scores.
+- Training time and external pretraining information.
+
+Keep empty or failed predictions in evaluation rather than silently removing them.
+
+### Proposed Experiment Record
+
+| Experiment | Input | Additional pretraining | BLEU-4 ↑ | chrF ↑ | Notes |
+|---|---|---|---|---|---|
+| Initial baseline | Hands | None beyond the documented extractor | Not run | Not run | Verify basic translation |
+| Multimodal baseline | Hands + face | Matched to manual baseline | Not run | Not run | Test facial contribution |
+| Timing perturbation | Hands + shifted face | Same fixed multimodal checkpoint | Not run | Not run | Test timing sensitivity |
+| Optional transfer experiment | Fixed input condition | Explicitly documented | Not run | Not run | Test pretraining separately |
+
+### Main Application
+
+The reviewed papers support beginning with a reproducible sentence-supervised baseline, validating the data and generation pipeline, and introducing additional factors through controlled experiments. This gives us a clearer basis for investigating whether facial information and its relative timing improve KSL translation.
+
+---
 ## Paper 01 — Neural Sign Language Translation based on Human Keypoint Estimation
 
-### Paper Identification and Sources
-
-- **Authors:** Sang-Ki Ko, Chang Jo Kim, Hyedong Jung, and Choongsang Cho
-- **Version reviewed:** Supplied arXiv:1811.11436v2, 21 June 2019
 - **Paper page:** https://arxiv.org/abs/1811.11436
-- **PDF:** https://arxiv.org/pdf/1811.11436
-- **Citation key:** `Ko2019KeypointSLT`
-- **Dataset / languages:** KETI; Korean Sign Language videos and Korean text
-- **Reading focus:** Data partitions, keypoint preprocessing, training settings, regularization, Korean tokenization, and evaluation
-
-**Reference for the version reviewed:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
+- **Reference for the version reviewed:** Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). *Neural Sign Language Translation based on Human Keypoint Estimation*. arXiv:1811.11436v2.
 
 ### 1. Purpose and Approach
 
@@ -289,18 +498,8 @@ Ko et al. (2019) demonstrate a practical training and evaluation setup for landm
 
 ## Paper 02 — Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation
 
-### Paper Identification and Sources
-
-- **Authors:** Necati Cihan Camgoz, Oscar Koller, Simon Hadfield, and Richard Bowden
-- **Venue / year:** CVPR, 2020
-- **Version reviewed:** Supplied arXiv:2003.13830v1, 30 March 2020
 - **Paper page:** https://arxiv.org/abs/2003.13830
-- **PDF:** https://arxiv.org/pdf/2003.13830
-- **Citation key:** `Camgoz2020SignLanguageTransformers`
-- **Dataset / languages:** PHOENIX14T; German Sign Language videos and German text
-- **Reading focus for Task 6:** Transformer training, optional gloss supervision, validation-driven scheduling, checkpoint trade-offs, and decoding
-
-**Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
+- **Reference:** Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). *Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation*. CVPR.
 
 ### 1. Purpose and Training Approach
 
@@ -464,17 +663,8 @@ Camgoz et al. (2020) provide a Transformer training framework with optional join
 
 ## Paper 03 — Keypoint based Sign Language Translation without Glosses
 
-### Paper Identification and Sources
-
-- **Authors:** Youngmin Kim, Minji Kwak, Dain Lee, Yeongeun Kim, and Hyeongboo Baek
-- **Version reviewed:** Supplied arXiv:2204.10511v2, 14 June 2022
 - **Paper page:** https://arxiv.org/abs/2204.10511
-- **PDF:** https://arxiv.org/pdf/2204.10511
-- **Citation key:** `Kim2022KeypointWithoutGlosses`
-- **Datasets:** KETI and RWTH-PHOENIX-Weather-2014T
-- **Reading focus for Task 6:** Sentence-only training, body-part-specific normalization, frame selection/augmentation, split comparability, and preprocessing ablations
-
-**Reference for the version reviewed:** Kim, Y., Kwak, M., Lee, D., Kim, Y., & Baek, H. (2022). *Keypoint based Sign Language Translation without Glosses*. arXiv:2204.10511v2.
+- **Reference:** Kim, Y., Kwak, M., Lee, D., Kim, Y., & Baek, H. (2022). *Keypoint based Sign Language Translation without Glosses*. arXiv:2204.10511v2.
 
 ### 1. Purpose and Approach
 
@@ -642,14 +832,7 @@ Kim et al. (2022) propose gloss-free keypoint translation using a bidirectional 
 
 ## Paper 04 — Gloss-free Sign Language Translation: Improving from Visual-Language Pretraining
 
-### Paper Identification and Sources
-
-- **Authors:** Benjia Zhou, Zhigang Chen, Albert Clapés, Jun Wan, Yanyan Liang, Sergio Escalera, Zhen Lei, and Du Zhang.
-- **Version reviewed:** Supplied arXiv:2307.14768v1, 27 July 2023.
 - **Paper page:** https://arxiv.org/abs/2307.14768
-- **Authors’ code:** https://github.com/zhoubenjia/GFSLT-VLP
-- **Method:** GFSLT-VLP.
-- **Datasets:** PHOENIX14T (German Sign Language → German) and CSL-Daily (Chinese Sign Language → Chinese).
 - **Task 6 focus:** Staged pretraining, sentence-supervised translation, augmentation, validation, and fair comparisons.
 
 ### 1. Main Idea
@@ -791,14 +974,7 @@ Zhou et al. (2023) propose GFSLT-VLP, which pretrains visual and textual compone
 
 ## Paper 05 — A Simple Multi-Modality Transfer Learning Baseline for Sign Language Translation
 
-### Paper Identification and Sources
-
-- **Authors:** Yutong Chen, Fangyun Wei, Xiao Sun, Zhirong Wu, and Stephen Lin.
-- **Version reviewed:** Supplied arXiv:2203.04287v2, 23 March 2023.
 - **Paper page:** https://arxiv.org/abs/2203.04287
-- **Authors’ code:** https://github.com/FangyunWei/SLRT
-- **Method:** Multi-Modality Transfer Learning Baseline (MMTLB).
-- **Benchmarks:** PHOENIX-2014T and CSL-Daily.
 - **Task 6 focus:** Progressive pretraining, parameter transfer, component-specific learning rates, gloss supervision, and task-specific evaluation.
 
 ### 1. Main Idea and Meaning of “Multi-Modality”
