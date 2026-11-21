@@ -2,15 +2,15 @@
 
 **Issue:** #6 [Week 2][Person 3] Hand-Only Baseline
 
-**Status:** A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on real NIKL hand features from Person 1, and scored once on the held-out test signer. The planned sentence-translation baseline (GRU + attention, Week 1 design) is implemented and passed its overfit check, but has not had a full training run yet.
+**Status:** A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on real NIKL hand features from Person 1, and scored once on the held-out test signer. The sentence-translation baseline from the Week 1 design (GRU + attention, `gru_v1`) has also been trained (Section 5.5). Comparing the two tasks led to the plan for Week 3 (Section 8).
 
-**Notebook:** `P3_week2_hand_ctc_baseline.ipynb`
+**Notebooks:** `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb` (CTC); `notebooks/week1/P3_week1_hand_baseline.ipynb` (`gru_v1`). All results: `results/results_table.md`.
 
 ---
 
 ## 1. Summary
 
-This week I built and trained the first model that reads **only the signer's hands** and predicts what was signed. It is the "manual-only" reference point for the whole project: in Weeks 4–5, the hand + face model is compared against it to answer our main research question, *does facial information improve KSL translation?*
+This week I built and trained the first model that reads **only the signer's hands** and predicts what was signed. It is the starting point for the "manual-only" side of the project: its `HandEncoder` becomes the hand stream of the Week 3 translation model, and that model, run with hands only, is what the hand + face model is compared against in Weeks 4–5 to answer our main research question, *does facial information improve KSL translation?*
 
 | Item | Result |
 |---|---|
@@ -22,6 +22,8 @@ This week I built and trained the first model that reads **only the signer's han
 | **Test WER** | **74.58%**; 5 of 317 test clips fully correct (1.58%) |
 | Ablation | Without velocity features: dev WER 77.07% (no meaningful difference) |
 | Pipeline check | Dummy data: dev WER 0.00% (proves the code works end to end) |
+| Translation baseline (`gru_v1`) | Val BLEU-4 2.14, chrF2 5.30; 104 different outputs for 289 val clips |
+| Output variety (CTC) | 286 different gloss outputs for 289 dev clips: the model reacts to the hands |
 
 In plain words: on a signer the model has never seen, it makes about three errors for every four glosses in the reference, mostly by leaving glosses out. That is low, but expected for this data (Section 6), and it is the number later models have to beat.
 
@@ -147,6 +149,30 @@ On unseen signers, it reliably recognizes frequent, conversational glosses: `안
 
 It fails on rare, content-specific glosses (product names, numbers, fingerspelled `#` words), which appear once or twice in training, or never.
 
+### 5.5 Translation baseline (hands → Korean sentence)
+
+The GRU + attention baseline from the Week 1 design (`gru_v1`, Week 1 notebook). Same signer split; val = the same 289 clips as dev. Scored with BLEU-4 (`ko-mecab`) and chrF2; checkpoint chosen by val BLEU-4. Full details in `results/results_table.md`.
+
+| Run | Val BLEU-4 | Val chrF2 | Lowest val loss | Checkpoint epoch | Different outputs (of 289) |
+|---|---|---|---|---|---|
+| `gru_v1` (GRU + attention) | **2.14** | **5.30** | 2.144 (ep. 12) | 14 / 19 | **104** |
+| `transformer_v1` (optional) | 1.62 | 4.09 | 2.464 (ep. 21) | 8 / 28 | 6 |
+| Floor: same greeting for every clip | 1.67 | 4.22 | – | – | 1 |
+
+- **`gru_v1` reads the hands, but only coarsely.** It tells apart kinds of sentence (greeting, thanking, leaving), e.g. reference 네 알았습니다 고맙습니다 → 네 알겠습니다 감사합니다 수고하세요, but mostly answers with stock customer-service phrases. It beats the floor by +0.47 BLEU-4 and +1.08 chrF2.
+- **`transformer_v1` collapsed:** almost every output is a variant of "네 고객님 어떤 문의 사항이 있으신가요", yet its scores are close to the floor's. Its checkpoint (epoch 8) was chosen by val BLEU-4.
+- **BLEU alone is not enough at this level.** A model that ignores the input can score about the same as one that reacts to it. Every later model therefore also reports output variety, and chooses its checkpoint by val loss.
+
+### 5.6 Gloss recognition vs translation
+
+| | `ctc_hand_v1` | `gru_v1` |
+|---|---|---|
+| Task | Hands → glosses | Hands → Korean |
+| Different outputs (of 289) | **286** | 104 |
+| Most common output | 2× | 27× |
+
+The CTC model gives a different answer for almost every clip and often gets the key signs right (`회원 가입 잘 알다 주다 감사(고마움)` → `회원 잘 알려주다 감사(고마움)`; first gloss correct for 83 of 289 dev clips). **The hand features carry real sign information; the weak step is translating straight into fluent Korean** with only 2,299 training clips, where the GRU falls back on typical sentences. Variety shows that a model reacts to its input, not that it is right, so it is read together with WER and BLEU.
+
 ---
 
 ## 6. Why the scores are low, and limitations
@@ -158,7 +184,7 @@ It fails on rare, content-specific glosses (product names, numbers, fingerspelle
 | **Unseen glosses** | 9.8% of dev glosses never occur in training, so WER can't go below about 10%. |
 | **Small dataset, one seed** | Only one run per setting; Week 1 planned 3 seeds with mean ± std. Differences under about 1 point should not be over-read. |
 | **⚠ Per-frame wrist centring removes hand location** | Week 1 decided to **keep per-video normalization and never centre each hand per frame**, because where the hands are in signing space carries meaning (e.g. directional verbs like 말해주다), and so does the distance between the hands. This baseline centres each hand on its wrist every frame, so it sees handshape and finger motion but **not** where the hands are or how they travel. This deviates from the Week 1 design and probably costs accuracy. Fix in Section 8. |
-| **Gloss recognition, not translation** | WER on glosses is not the BLEU/chrF translation score planned in Week 1 (Model A). A hand-only BLEU score still has to come from the GRU notebook or the Week 3 decoder. |
+| **Gloss recognition, not translation** | WER on glosses is not the BLEU/chrF translation score planned in Week 1 (Model A). The hand-only BLEU/chrF so far comes from the GRU baselines (Section 5.5); the two metrics can't be compared directly. |
 | **Old tokenizer in both NIKL runs** | Both runs used the version that split glosses at spaces (e.g. `1시 30분` → two tokens). This affects a small number of glosses and both runs equally, so the ablation comparison is still fair. |
 
 ---
@@ -182,7 +208,7 @@ It fails on rare, content-specific glosses (product names, numbers, fingerspelle
 
 **What this week gives the team:**
 
-1. **A manual-only reference score** (test WER 74.58%) that the hand + face models in Weeks 4–5 can be compared against on the same signers.
+1. **A manual-only gloss recognition score** (test WER 74.58%) on the same signers as every other model, plus a hand-only translation score (`gru_v1`, Section 5.5).
 2. **A reusable `HandEncoder`** with a fixed output interface for the Week 3 translation decoder (#9) and Week 4 stream integration (#12).
 3. **Person 1's hand pipeline validated end to end** on all 2,905 clips, including the masking and interpolation conventions.
 4. **A fixed signer split** shared with the GRU baseline, with checks against overwriting.
@@ -193,10 +219,10 @@ It fails on rare, content-specific glosses (product names, numbers, fingerspelle
 
 | Priority | Step | Why |
 |---|---|---|
-| 1 | Add the hand **location** back: wrist positions normalized once per video (e.g. by frame size or shoulder width) as extra features, compared on dev | Fixes the deviation from Week 1 in Section 6; signing-space location carries meaning |
-| 2 | Run the GRU translation baseline (`gru_v1`) on the GPU | Gives the hand-only **BLEU / chrF** score that Model A needs for the Week 4–5 comparison |
-| 3 | Week 3 decoder (#9) on top of `HandEncoder` | Moves from glosses to Korean sentences |
-| 4 | Agree one feature format with Person 1 and Person 2 | The GRU notebook still uses its own data preparation; all models should read the same features and split |
+| 1 | Week 3 decoder (#9): CTC `HandEncoder` + Korean sentence decoder, with the CTC gloss loss kept during training (joint training, as in Camgoz et al. 2020) | The CTC encoder recognises signs (Section 5.6); gloss supervision should stop the decoder from falling back on typical sentences. **Task stays translation**: output is Korean, scored with BLEU/chrF |
+| 2 | Add the hand **location** back in the encoder's input: Person 1's coordinates ÷ frame size once per video, alongside the wrist-centred handshape | Fixes the deviation from Week 1 in Section 6; signing-space location carries meaning |
+| 3 | Train the Week 3 model **hands only** (`w3_hand_v1`) and use it as the hand-only reference for fusion | Fusion (#12) is built on the Week 3 model, so the same model without the face is the fair comparison. |
+| 4 | Choose checkpoints by **lowest val loss**, and report output variety for every run | At BLEU ≈ 1–2, val BLEU-4 is noisy and can pick a collapsed early epoch (`transformer_v1`: epoch 8) |
 | 5 | 3 seeds for the final configuration | Turns single numbers into mean ± std, as planned in Week 1 |
 
 ---
@@ -206,6 +232,7 @@ It fails on rare, content-specific glosses (product names, numbers, fingerspelle
 | File | Contents |
 |---|---|
 | `P3_week2_hand_ctc_baseline.ipynb` | All code: features, model, splits, training, evaluation, results |
+| `results/results_table.md` | All results: translation (BLEU/chrF) and gloss recognition (WER) tables |
 | `runs/ctc_hand_v1/` | `config.json`, `history.json`, `vocab.json`, `best_dev_predictions.json`, `test_scores.json`, `test_predictions.json`, `best.pt` (not committed) |
 | `runs/ctc_hand_v1_novel/` | Same, for the no-velocity ablation (no test score) |
 | `ctc_splits/` | `train.jsonl`, `dev.jsonl`, `test.jsonl` (signer split) |
