@@ -208,6 +208,20 @@ The output contained the following principal arrays:
 
 The output also preserved `face_feature_names`, `unmatched_manual_frame_indices`, and `unmatched_face_frame_indices`.
 
+### 5.3 Multi-Video Synchronization Validation
+
+To further evaluate the temporal alignment pipeline, validation was performed on five sample videos containing a total of 780 aligned frames.
+
+The validation covered 11 checks per video, including required NPZ keys, feature dimensions, frame-index union, stream-presence masks, alignment masks, missing-frame handling, preservation of original hand and facial feature values, temporal encoding, and timestamp consistency.
+
+All five videos passed all validation checks, resulting in 55 successful checks out of 55 (100%). Each video produced a 155-dimensional combined feature representation consisting of 126 manual hand features and 29 facial features. The 16-dimensional temporal encoding was stored separately.
+
+No unmatched manual or facial frames were found in the five tested videos. All 780 frames were jointly valid, and the maximum timestamp difference between the two streams was approximately 0.667 ms, within the configured 1 ms tolerance.
+
+Each video contained three expected NaN values in the first-frame head angular-rate features because no preceding frame was available for calculating angular velocity. These values were correctly preserved and represented through the corresponding validity masks.
+
+These results demonstrate that the temporal alignment pipeline successfully synchronized the two feature streams for the five tested videos. Full-dataset validation across all 2,905 videos remains as a subsequent step.
+
 ## 6. Validation Checks and Results
 
 The following checks were performed on the real-video alignment output.
@@ -321,12 +335,12 @@ The current report should therefore be read as a **sample-level implementation a
 
 ## 10. Conclusion
 
-Week 3 successfully established and tested the temporal-alignment procedure for combining the manual hand stream and non-manual facial stream.
+## Conclusion
 
-The synthetic test confirmed that the shared timeline can retain a frame that is missing from one stream. After resolving the mismatch between the facial NPZ key names expected by the loader and the names actually produced by facial extraction, the first real-video alignment completed successfully.
+Week 3 successfully established and tested the temporal-alignment pipeline for integrating the manual hand stream and non-manual facial stream. Following the correction of the facial NPZ key-name mismatch, the alignment process successfully handled both synthetic data and real-video samples.
 
-For the sample video `SXPAKOKS220760950`, the output contains 195 aligned frames, 126 manual dimensions, 29 facial dimensions, and a 155-dimensional concatenated feature vector. The 16-dimensional temporal encoding is stored separately. The two streams have no unmatched frames in this sample, and the maximum absolute timestamp difference is approximately 0.667 ms.
+Multi-video validation was conducted on five videos, covering a total of 780 frames. All 55 validation checks passed, with no unmatched frames between the manual and facial streams. The maximum absolute timestamp difference was approximately 0.667 ms, within the 1 ms tolerance. The aligned outputs consistently contained 126 manual features, 29 facial features, and a 155-dimensional concatenated feature vector, while the 16-dimensional temporal encoding was stored separately.
 
-The three first-frame NaN values are expected because angular rates cannot be calculated without a preceding frame. They are retained with validity masks so that downstream preprocessing can handle them explicitly.
+The three NaN values in the first frame's angular-rate features were expected because calculating movement rates requires a preceding frame. These values were retained with validity masks to support explicit handling during downstream preprocessing.
 
-Overall, the Week 3 alignment implementation passed the tests performed so far. The next priority is to validate additional videos and then run and assess the alignment pipeline across the full dataset before treating the aligned data as ready for large-scale model training.
+Overall, the alignment implementation passed all validation checks performed on the five sample videos. However, this result does not yet establish that the entire dataset is ready for model training. The next step is to run the validation pipeline across the full dataset, investigate any potential inconsistencies, and confirm that all aligned outputs are reliable for large-scale model development.
