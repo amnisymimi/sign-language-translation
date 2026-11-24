@@ -221,6 +221,55 @@ Trimmed + per-frame is slightly better on average on all three measures (+0.24 B
 
 ---
 
+## Addendum — More data: GRU translation learning curve (sp_7–10)
+
+**Notebook:** `notebooks/week1/P3_week1_hand_baseline.ipynb`, new cells after C5f (learning curve, big split).
+**Question:** does the hand-only translation model (hands → Korean sentence) improve with more training data?
+
+### Data and split
+
+Same data and split as the CTC learning curve (Week 2 summary, Section 11): NIKL parts sp_7–10, Person 1's extraction + repair + trimming, split by signer **and** by conversation, with dev/test fixed for every scale.
+
+| Scale | Train parts | Train clips | Val clips | Test clips | Data folder |
+|---|---|---|---|---|---|
+| x1 | sp_10 | 2,299 | 1,004 | 1,216 | `nikl_data_big_x1` |
+| x2 | + sp_9 | 4,527 | 1,004 | 1,216 | `nikl_data_big_x2` |
+| x4 | + sp_7, sp_8, sp_9 | 8,993 | 1,004 | 1,216 | `nikl_data_big_x4` |
+
+### Setting
+
+Unchanged from the chosen setting `gru_v2_trim_frame`: GRU + Bahdanau attention, Person 1's repaired hands (170 features per frame), trimmed clips, `norm="frame"`, seed 42, checkpoint chosen by val BLEU-4. Only the training data changes.
+
+### Results (val, seed 42)
+
+| Scale | Train clips | Character vocab | Parameters | **Val BLEU-4** ↑ | **Val chrF2** ↑ | Best epoch | Different outputs (of 1,004) |
+|---|---|---|---|---|---|---|---|
+| x1 | 2,299 | 746 | 1.73M | **4.66** | **9.21** | 16 / 16 | 992 (most common 3×) |
+| x2 | 4,527 | 838 | 1.81M | **5.74** | **10.68** | 13 / 16 | 994 (most common 3×) |
+| x4 | 8,993 | 923 | 1.87M | **7.27** | **12.95** | 15 / 17 | 1,002 (most common 3×) |
+
+Run folders: `runs/gru_big_x1`, `gru_big_x2`, `gru_big_x4`. Plot: `runs/learning_curve_gru.png`.
+Reference on the old split (289 val clips): `gru_v2_trim_frame`, 3 seeds, BLEU-4 4.80 ± 0.18, chrF2 8.75 ± 0.21.
+
+### What the results show
+
+- **Translation improves steadily with more data:** BLEU-4 4.66 → 5.74 → 7.27 (+56% from x1 to x4), chrF2 9.21 → 10.68 → 12.95 (+41%).
+- **No sign of levelling off yet**, unlike gloss recognition (CTC), which gains −10.6 then only −3.4 WER. A possible explanation (hypothesis, not tested): translation must also learn to produce whole Korean sentences, which needs more examples than recognising individual signs.
+- **Gaps are larger than seed noise** on the old split (± 0.18 BLEU-4), so the trend is very likely real; seeds on the big split would confirm it.
+- **Consistent with the old split:** x1 on the big val (4.66 / 9.21) is close to `gru_v2_trim_frame` on the old val (4.80 ± 0.18 / 8.75 ± 0.21).
+- **Output variety** is near the maximum at every scale (992–1,002 of 1,004), so it does not distinguish the runs; the repetition problem seen earlier was specific to `transformer_v1`.
+
+### Limitations and next steps
+
+| Item | Note |
+|---|---|
+| One seed per scale | Add seeds 1 and 2 for x4 (and x1) to report mean ± std, as for CTC. |
+| Absolute scores still low | BLEU-4 7.27 is far from usable translation; chrF2 is the steadier measure at this level. |
+| Test set | Not scored yet. Score once, at the end (Week 5), on the final setting (`gru_big_x4`). |
+| More parts | Because BLEU is still rising at x4, the remaining 6 NIKL parts are the clearest next step for translation. |
+
+---
+
 ## 8. Next steps
 
 | Step | Why |
