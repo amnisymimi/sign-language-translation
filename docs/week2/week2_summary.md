@@ -257,6 +257,82 @@ The CTC model showed from the start that **the hand features carry real sign inf
 
 ---
 
+## 11. Addendum — More data: CTC learning curve (sp_7–10)
+
+**Notebook:** `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb`, section C3h (learning curve, big split).
+**Question:** does the hand-only CTC model improve with more training data, and by how much?
+
+### 11.1 Data added
+
+| Step | What was done | Result |
+|---|---|---|
+| Download | NIKL parts sp_7, sp_8, sp_9 (in addition to sp_10) | 2,905 clips per part |
+| Hand extraction | Person 1's `nikl_hand_pipeline.py`, read straight from each ZIP (keypoint JSONs, no video) | 2,905 / 2,905 succeeded per part, 0 failures |
+| Repair | Person 1's `repair_hand_landmarks.py` | 2,905 / 2,905 per part |
+| Trimming | `trim_to_signing.py`, default margin 0.25 s (same as sp_10) | 2,905 / 2,905 per part |
+| Duplicate check | File IDs compared across sp_7–10 | 0 overlap between any two parts |
+
+### 11.2 How the parts relate (found while checking for leakage)
+
+- **IDs share a "slot" across parts.** Only the last two digits change: sp_7 = `…20`, sp_8 = `…30`, sp_9 = `…40`, sp_10 = `…50` (e.g. `SXPAKOKS2207609` + `20/30/40/50`).
+- **A slot is one conversation; each part is a different turn of it.** Example slot `SXPAKOKS2207609`: sp_10 "지금부터 두 시간 안에 했으면 좋겠어요", sp_9 "그러면 시간대가 열한시 삼십분 괜찮으세요".
+- **Same signer per slot in about 93% of cases** (sp_7 2,691, sp_8 2,706, sp_9 2,729 of 2,905).
+- **Every sentence is new:** 0 sentences of sp_7–9 appear in sp_10, and each part has 2,905 unique sentences.
+- **Same 8 signers in every part**, with almost identical counts per signer (e.g. SJ: 317 in sp_10, 317–325 in sp_7–9).
+
+**Why it matters:** with a signer filter only, about 60 clips per part (173 in total) would put turns of a val/test **conversation** into training: same topic and vocabulary, which makes the test easier. So the split is now independent by signer **and** by conversation.
+
+### 11.3 New split ("big split", `make_big_splits.py`)
+
+| Rule | How |
+|---|---|
+| Signer-independent | train J, JHJ, LSH, PHS, YJ · dev MK, MY · test SJ (same as before) |
+| Conversation-independent | A slot belongs to the split its sp_10 clip is in; a new clip is kept only if its signer's split matches its slot's split |
+| Sentence-independent | No Korean sentence in two splits (checked by the script; shared ones are removed from train) |
+| Fixed evaluation | dev and test contain all parts and are **identical for every scale**; only train grows |
+
+| Scale | Train parts | Train clips | Dev clips | Test clips |
+|---|---|---|---|---|
+| x1 | sp_10 | 2,299 | 1,004 | 1,216 |
+| x2 | + sp_9 | 4,527 | 1,004 | 1,216 |
+| x4 | + sp_7, sp_8, sp_9 | 8,993 | 1,004 | 1,216 |
+
+- Dev grew from 289 to 1,004 clips and test from 317 to 1,216 (about 4×), so differences between runs are measured more precisely.
+- The old 289 / 317 split is kept unchanged as the record of Weeks 1–3. Old and new dev numbers are **not directly comparable** (different clips), which is why x1 was retrained on the new split.
+
+### 11.4 Results (dev, 3 seeds each)
+
+Setting unchanged from the chosen Week 2 model (`ctc_trim_frame`: trimmed clips, `norm="frame"`). Only the training data changes.
+
+| Scale | Train clips | Gloss vocab | Parameters | Dev WER seeds 42 / 1 / 2 | **Dev WER mean ± std** ↓ | Unseen dev glosses |
+|---|---|---|---|---|---|---|
+| x1 | 2,299 | 1,935 | 2.06M | 66.87 / 68.43 / 66.06 | **67.12 ± 1.20** | 8.5% |
+| x2 | 4,527 | 2,670 | 2.24M | 58.58 / 55.83 / 55.21 | **56.54 ± 1.79** | 6.5% |
+| x4 | 8,993 | 3,725 | 2.52M | 51.85 / 53.74 / 53.82 | **53.14 ± 1.12** | 5.1% |
+
+Run folders: `runs/ctc_big_x1`, `ctc_big_x1_s1`, `ctc_big_x1_s2` (and the same for x2, x4). Plot: `runs/learning_curve_ctc_seeds.png`.
+The parameter count grows only because the output layer has one class per training gloss.
+
+### 11.5 What the results show
+
+- **More data helps, with diminishing returns.** x1 → x2: −10.6 WER (far beyond seed noise). x2 → x4: −3.4 WER (about twice the seed spread). The curve is starting to level off around 9,000 clips.
+- **New vocabulary explains only part of the gain.** Unseen dev glosses fall by 3.4 points (8.5% → 5.1%), but WER falls by about 14. Most of the gain is better recognition of glosses already known: each sign gets more examples, from more contexts.
+- **Consistent with the old split:** x1 on the big dev (67.12 ± 1.20) matches the Week 2 result on the old dev (68.02 ± 1.35).
+- **Training is faster per clip but longer per run:** about 23 s/epoch at x1, about 69 s/epoch at x4; best epoch comes earlier with more data (seed 42: epoch 44 → 39 → 26).
+
+### 11.6 Limitations and next steps
+
+| Item | Note |
+|---|---|
+| Test set | Not scored yet. Score once, at the end (Week 5), on the final setting (`ctc_big_x4`). |
+| Only 4 of 10 parts | The remaining 6 parts were not used; since the CTC curve is flattening, more data alone would likely give smaller gains here than for translation (Week 1 addendum). |
+| Single test signer | Test is still one person (SJ); the bigger test set makes the estimate more precise, not more general across signers. |
+| Team | The big split should be shared with Persons 1 and 2 so all final models use the same dev and test. |
+
+**Scripts:** `check_new_parts.py` (signer/sentence check per part), `make_big_splits.py` (big split, both notebook formats). `make_scaled_splits.py` was an earlier version that kept the old 289 / 317 dev/test; superseded.
+
+---
+
 ## 8. How this helps the project, and next steps
 
 **What this week gives the team:**
