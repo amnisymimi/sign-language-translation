@@ -1,196 +1,332 @@
-# Week 3: Temporal Alignment of Manual and Non-Manual Features
+# Week 3 Report — Temporal Alignment of Manual and Non-Manual Features
 
 ## 1. Overview
 
-This week focuses on implementing a temporal alignment module to synchronize manual features (hand landmarks) and non-manual features (facial landmarks and head movements) extracted from Korean Sign Language (KSL) videos.
+The objective of Week 3 was to implement and validate temporal alignment between the manual hand features and non-manual facial features extracted from the Korean Sign Language (KSL) videos.
 
-Since the two feature streams may have different sequence lengths or missing frames, a consistent synchronization strategy is required before they can be combined for downstream model training.
+The two feature streams are extracted separately and may not always contain exactly the same frame records. Before they can be combined for downstream multimodal modelling, their features must be placed on a shared timeline. The alignment process uses frame indices as the primary matching key and timestamps as a synchronization check.
 
-The objective is to produce synchronized feature sequences while preserving temporal information and tracking missing or invalid observations through alignment masks.
+This week focused on:
 
-## 2. Objectives
+- Reviewing the temporal-alignment implementation.
+- Checking that the facial-feature loader matches the actual facial NPZ file schema.
+- Testing alignment with synthetic data.
+- Running alignment on a real video.
+- Validating the resulting aligned feature file, masks, and timestamps.
+- Documenting preprocessing considerations for the downstream fusion model.
 
-The main objectives for Week 3 are:
+**Current status:** The alignment implementation passed the synthetic test and the first real-video validation. The real-data result documented in this report is for one sample video only. Dataset-wide alignment across all 2,905 videos has not yet been established.
 
-- Study temporal alignment between manual and non-manual features.
-- Define a synchronization strategy.
-- Implement temporal feature encoding.
-- Handle different sequence lengths.
-- Implement alignment masks.
-- Test temporal alignment using sample sequences.
-- Validate synchronized feature outputs.
+## 2. Alignment Objective
 
-## 3. Temporal Synchronization Strategy
+The manual and non-manual streams must correspond to the same sequence of video frames so that the model can learn relationships between hand movements and facial/head movements over time.
 
-### 3.1 Frame-Based Alignment
+For each video, the alignment procedure creates a shared sequence of frame indices. At each aligned time step, it combines:
 
-The module uses frame indices as the primary reference for synchronization.
+- **Manual hand features:** 126 dimensions
+- **Facial/non-manual features:** 29 dimensions
+- **Combined feature vector:** 155 dimensions
+- **Temporal encoding:** 16 dimensions, stored separately from the combined feature vector
 
-Each manual and non-manual feature sequence contains frame-level information. Features with matching frame indices are aligned into the same temporal position.
+The combined feature vector is formed by concatenating the manual and facial feature vectors:
 
-The alignment process follows these steps:
+\[
+X_{\text{aligned}} = [X_{\text{manual}} \; || \; X_{\text{face}}]
+\]
 
-1. Load the manual and non-manual feature files.
-2. Retrieve their corresponding frame indices.
-3. Match features using frame indices.
-4. Check timestamps for temporal consistency when available.
-5. Combine the aligned features into a unified sequence.
+where `||` denotes feature-wise concatenation along the feature dimension.
 
-Frame indices are preferred over timestamps because they provide a direct reference to the original video frames.
+The temporal encoding is retained as a separate array. It is not included in the 155-dimensional `X_aligned` matrix in the validated sample.
 
-### 3.2 Handling Different Sequence Lengths
+## 3. Input Data and Feature Representation
 
-Manual and non-manual feature sequences may contain different numbers of frames due to missing detections or differences during feature extraction.
+### 3.1 Manual Feature Stream
 
-To handle this, the module uses the union of frame indices from both streams.
+The manual stream contains 126 hand-feature dimensions per frame. The alignment output also stores masks that distinguish observed, imputed, and available hand joints.
 
-This ensures that frames available in either stream are preserved during alignment.
+| Array | Shape | Purpose |
+|---|---|---|
+| `X_manual_hand` | `(195, 126)` | Manual hand features on the aligned timeline |
+| `hand_joint_observed_mask` | `(195, 42)` | Indicates joints with observed values |
+| `hand_joint_imputed_mask` | `(195, 42)` | Indicates joints with imputed values |
+| `hand_joint_available_mask` | `(195, 42)` | Indicates joints available after observed/imputed handling |
+| `hand_feature_mask` | `(195, 126)` | Feature-level validity information for manual features |
+| `manual_frame_present_mask` | `(195,)` | Indicates whether a manual-stream frame is present |
+| `manual_frame_valid_mask` | `(195,)` | Indicates whether the manual frame is valid |
 
-For missing observations:
+The validation checked that the available-joint mask was consistent with the observed and imputed masks:
 
-- Missing manual features are filled with zeros.
-- Missing facial features are filled with NaN values.
-- Corresponding masks indicate whether the features are available.
+`hand_joint_available_mask == hand_joint_observed_mask OR hand_joint_imputed_mask`
 
-No facial feature interpolation is performed in this stage to avoid introducing artificial facial movements.
+### 3.2 Facial/Non-Manual Feature Stream
 
-## 4. Feature Representation
+The facial feature representation contains 29 dimensions per frame:
 
-After alignment, the features are represented as frame-level vectors.
+| Feature Group | Number of Dimensions | Description |
+|---|---:|---|
+| Blendshape scores | 18 | Scores representing facial movements such as eyebrow, eye, and mouth movements |
+| Geometric features | 5 | Selected geometric measurements around the eyebrows and mouth |
+| Head-pose angles | 3 | Head orientation represented by pitch, yaw, and roll |
+| Angular-rate features | 3 | Frame-to-frame changes in pitch, yaw, and roll |
+| **Total** | **29** | |
 
-| Feature Stream | Original Representation | Flattened Dimension |
-|---|---|---:|
-| Manual features | `(T, 2, 21, 3)` | 126 |
-| Facial features | `(T, 29)` | 29 |
-| Combined features | Manual + Facial | 155 |
+The facial arrays used or preserved by the alignment output include:
 
-The manual features contain two hands, each represented by 21 landmarks with three coordinates (x, y, z).
+- `X_face_normalized`
+- `face_feature_mask`
+- `face_mask`
+- `face_frame_present_mask`
+- `head_rate_valid_mask`
+- `face_feature_names`
 
-The facial features contain 29 extracted facial measurements.
+The facial feature-level mask is important because a frame can contain a detected face while a particular feature is unavailable. These are different kinds of validity information and should not be treated as interchangeable.
 
-The combined feature representation is therefore:
+### 3.3 Facial NPZ Schema Compatibility
 
-`X_combined = [X_manual, X_face]`
+During the first real-data attempt, the alignment loader reported that the facial NPZ file was missing the keys `frame_index` and `face_mask`.
 
-Resulting in a feature dimension of 155 per frame.
+Inspection of the actual facial extraction output showed that the corresponding keys were named:
 
-## 5. Temporal Feature Encoding
+- `frame_indices` rather than `frame_index`
+- `face_detected` rather than `face_mask`
 
-To preserve temporal information, sinusoidal positional encoding is implemented separately from the combined feature representation.
+The loader was therefore updated to accept the actual extraction schema while retaining compatibility with the earlier names. The corrected loader uses `frame_indices` and `face_detected` when those keys are present and maps them to the internal alignment representation.
 
-The positional encoding provides information about the position of each frame in the sequence.
+This was a schema-compatibility correction. It did not require changing the facial feature extraction output itself.
 
-The encoding dimension is 16:
+## 4. Alignment Method
 
-`temporal_encoding.shape = (T, 16)`
+### 4.1 Frame-Index Matching
 
-Keeping positional encoding separate allows the model to use temporal information without mixing it directly into the original extracted features.
+The alignment procedure uses an exact, zero-based frame-index join as its primary synchronization method.
 
-## 6. Alignment Masks
+For each video:
 
-Alignment masks are implemented to identify valid, missing, and imputed observations.
+1. Load the manual feature sequence and its frame indices.
+2. Load the facial feature sequence and its frame indices.
+3. Construct the shared frame timeline.
+4. Match manual and facial records using their frame indices.
+5. Preserve the corresponding features and validity masks on the shared timeline.
+6. Record frames that are present in only one stream, if any.
+7. Verify synchronization using timestamps.
 
-The module includes the following masks:
+Using frame indices as the primary key avoids relying on floating-point timestamp equality for matching. Timestamps are still checked to detect possible synchronization inconsistencies.
 
-| Mask | Description |
+### 4.2 Missing Frames and Masks
+
+The alignment process preserves the shared timeline and records whether each stream is present at each frame. It also retains validity information at different levels:
+
+- Stream/frame presence
+- Manual-frame validity
+- Face detection validity
+- Hand-joint observed, imputed, and available status
+- Facial feature-level validity
+
+This distinction matters because a frame may be present in both streams while an individual feature is unavailable. The masks allow downstream modelling to distinguish missing or invalid values from valid measurements.
+
+### 4.3 Timestamp Verification
+
+For matched frames, the timestamps from the two streams are compared. The maximum and mean absolute timestamp differences are recorded in the validation report.
+
+The timestamp comparison acts as a verification step; frame indices remain the primary matching key.
+
+## 5. Tests Performed
+
+### 5.1 Synthetic Alignment Test
+
+A synthetic test was used to check the alignment behaviour when the two streams did not contain exactly the same frame indices.
+
+The test used:
+
+- Manual frame indices: `[0, 1, 2, 3, 4]`
+- Facial frame indices: `[0, 1, 3, 4]`
+
+The expected shared timeline was:
+
+`[0, 1, 2, 3, 4]`
+
+The test passed. The frame missing from the facial stream remained represented on the shared timeline, and the corresponding missing-stream information was handled through the masks rather than silently removing the time step.
+
+The synthetic output had a combined feature shape of `(5, 155)`. This confirmed the basic timeline and concatenation behaviour for the test case.
+
+### 5.2 Real-Video Alignment Test
+
+After correcting the facial NPZ key compatibility, the alignment process was run on the sample video:
+
+`SXPAKOKS220760950`
+
+The validation report and `aligned_features.npz` were inspected independently.
+
+#### Real-Video Validation Summary
+
+| Item | Result |
+|---|---:|
+| Video ID | `SXPAKOKS220760950` |
+| FPS | 30.0 |
+| Aligned frames | 195 |
+| First frame index | 0 |
+| Last frame index | 194 |
+| Manual feature shape | `(195, 126)` |
+| Facial feature shape | `(195, 29)` |
+| Combined feature shape | `(195, 155)` |
+| Temporal encoding shape | `(195, 16)` |
+| Manual-only frames | 0 |
+| Face-only frames | 0 |
+| Jointly valid frames | 195 |
+| Jointly valid ratio | 1.0 (100%) |
+| Face-valid frames | 195 |
+| Head-rate-valid frames | 194 |
+| Observed hand-joint count | 7,584 |
+| Imputed hand-joint count | 225 |
+| Available hand-joint count | 7,809 |
+| Missing facial feature values | 3 |
+| Maximum absolute timestamp difference | 0.667 ms (approximately) |
+| Mean absolute timestamp difference | 0.333 ms (approximately) |
+| Synchronization method | Exact zero-based frame-index join; timestamp verification |
+
+The output contained the following principal arrays:
+
+| Array | Shape |
+|---|---:|
+| `frame_indices` | `(195,)` |
+| `timestamps_ms` | `(195,)` |
+| `X_manual_hand` | `(195, 126)` |
+| `X_face_normalized` | `(195, 29)` |
+| `X_aligned` | `(195, 155)` |
+| `temporal_encoding` | `(195, 16)` |
+| `hand_joint_observed_mask` | `(195, 42)` |
+| `hand_joint_imputed_mask` | `(195, 42)` |
+| `hand_joint_available_mask` | `(195, 42)` |
+| `hand_feature_mask` | `(195, 126)` |
+| `face_feature_mask` | `(195, 29)` |
+| `face_mask` | `(195,)` |
+| `manual_frame_present_mask` | `(195,)` |
+| `face_frame_present_mask` | `(195,)` |
+| `manual_frame_valid_mask` | `(195,)` |
+| `alignment_mask` | `(195,)` |
+| `head_rate_valid_mask` | `(195,)` |
+
+The output also preserved `face_feature_names`, `unmatched_manual_frame_indices`, and `unmatched_face_frame_indices`.
+
+## 6. Validation Checks and Results
+
+The following checks were performed on the real-video alignment output.
+
+| Validation Check | Result |
 |---|---|
-| `hand_joint_observed_mask` | Identifies observed hand joints. |
-| `hand_joint_imputed_mask` | Identifies imputed hand joints. |
-| `hand_joint_available_mask` | Identifies available hand joints. |
-| `hand_feature_mask` | Identifies valid manual feature values. |
-| `face_feature_mask` | Identifies valid facial feature values. |
-| `face_mask` | Indicates whether a face was detected. |
-| `head_rate_valid_mask` | Indicates valid head movement rate observations. |
-| `manual_frame_present_mask` | Indicates whether a manual feature frame exists. |
-| `face_frame_present_mask` | Indicates whether a facial feature frame exists. |
-| `manual_frame_valid_mask` | Indicates whether the manual frame is valid. |
-| `alignment_mask` | Indicates whether the aligned frame contains valid observations. |
+| Frame indices cover the expected sequence from 0 to 194 | Passed |
+| Frame indices are consecutive | Passed |
+| Manual feature matrix contains only finite values | Passed |
+| Facial non-finite values are limited to the expected first-frame angular-rate entries | Passed |
+| Facial feature mask matches the finite-value pattern | Passed |
+| Combined features equal the concatenation of manual and facial features | Passed |
+| All 195 manual frames are present | Passed |
+| All 195 facial frames are present | Passed |
+| Face is detected for all 195 frames | Passed |
+| Alignment mask is consistent with manual-frame validity and face validity | Passed |
+| Available hand-joint mask equals observed OR imputed mask | Passed |
+| Head-rate validity mask marks the first frame invalid and the remaining 194 frames valid | Passed |
+| Unmatched manual and facial frame-index arrays are empty | Passed |
+| Timestamps are monotonic and have an approximately 30 FPS interval | Passed |
 
-These masks allow downstream models to distinguish between actual observations and missing data.
+### 6.1 Expected First-Frame NaN Values
 
-## 7. Implementation
+Three non-finite values were found in the facial feature matrix:
 
-The temporal alignment module is implemented in:
+- `[0, 26]`
+- `[0, 27]`
+- `[0, 28]`
 
-`src/temporal_alignment.py`
+These correspond to the first-frame angular-rate features:
 
-The module is responsible for:
+- `head_pitch_rate`
+- `head_yaw_rate`
+- `head_roll_rate`
 
-1. Loading manual and non-manual NPZ feature files.
-2. Checking video IDs and frame indices.
-3. Aligning feature sequences using frame indices.
-4. Handling missing frames.
-5. Flattening manual landmark features.
-6. Combining manual and facial features.
-7. Generating temporal positional encodings.
-8. Creating alignment masks.
-9. Validating the output structure.
-10. Saving aligned feature files and validation reports.
+The first frame has no preceding frame from which to calculate an angular rate. Therefore, these three NaN values are expected and do not by themselves indicate an extraction or alignment failure.
 
-## 8. Synthetic Testing
+The `head_rate_valid_mask` correctly marks the first frame as invalid for angular-rate features and the remaining 194 frames as valid.
 
-A synthetic test is used to verify the temporal alignment logic before integrating the actual extracted dataset.
+The original NaN values were preserved in the aligned output. This is intentional: the alignment stage retains the extracted values and their validity information rather than silently replacing missing values.
 
-The test checks whether:
+### 6.2 Frame-Level Validity Versus Feature-Level Validity
 
-- Manual and facial sequences can be aligned.
-- Different sequence lengths are handled.
-- Missing frames are represented correctly.
-- Feature dimensions are consistent.
-- Alignment masks are generated.
-- The output sequence maintains the expected frame ordering.
+The validation report records 195 jointly valid frames and a jointly valid ratio of 1.0. This is a frame-level result: both streams are present and the frame-level validity conditions are satisfied for all 195 time steps.
 
-The synthetic test passed, indicating that the basic alignment logic works as expected.
+It does **not** mean that every individual feature is available at every frame. In particular, the three first-frame angular-rate values are unavailable. The `face_feature_mask` and `head_rate_valid_mask` preserve this feature-specific information.
 
-However, synthetic testing does not replace validation using the actual NIKL dataset features.
+## 7. Output Files and Data Structure
 
-## 9. Output Files
+The real-data alignment produced:
 
-The module is designed to generate the following outputs:
+1. `aligned_features.npz` — aligned feature arrays, frame indices, timestamps, masks, feature names, temporal encoding, and unmatched-frame indices.
+2. `alignment_validation_report.json` — a summary of the alignment dimensions, frame counts, validity statistics, timestamp differences, and synchronization method.
 
-| Output File | Description |
-|---|---|
-| `aligned_features.npz` | Contains synchronized manual and facial feature sequences, temporal encoding, frame indices, and alignment masks. |
-| `alignment_validation_report.json` | Contains structural validation results and information about the aligned sequences. |
+The aligned NPZ file contains the following keys:
 
-These outputs will be used in the next stages of the project.
+```text
+video_id
+frame_indices
+timestamps_ms
+X_manual_hand
+X_face_normalized
+X_aligned
+hand_joint_observed_mask
+hand_joint_imputed_mask
+hand_joint_available_mask
+hand_feature_mask
+face_feature_mask
+face_mask
+manual_frame_present_mask
+face_frame_present_mask
+manual_frame_valid_mask
+alignment_mask
+head_rate_valid_mask
+temporal_encoding
+face_feature_names
+unmatched_manual_frame_indices
+unmatched_face_frame_indices
+```
 
-## 10. Validation Scope and Limitations
+Keeping the masks and feature names with the aligned data makes the output easier to validate and safer to use in downstream modelling.
 
-The current implementation has been checked using synthetic feature sequences.
+## 8. Considerations for Downstream Modelling
 
-Real-data integration still needs to be completed using the matching manual and non-manual NPZ files from the same video.
+The validated `X_aligned` matrix has shape `(195, 155)`, but it contains the three expected NaN values in the first frame's head angular-rate dimensions. It should therefore not be passed directly into a model that requires finite input values.
 
-The following checks remain necessary:
+For downstream model preprocessing, the recommended handling is:
 
-- Confirm that both NPZ files correspond to the same video.
-- Verify that their feature structures match the expected input format.
-- Check frame-index consistency.
-- Confirm that the combined feature dimensions are correct.
-- Inspect missing-frame and alignment-mask statistics.
-- Validate the saved output using actual extracted features.
+1. Replace non-finite feature values with zero in a model-input copy of the feature matrix.
+2. Preserve the original feature-level masks, especially `face_feature_mask` and `head_rate_valid_mask`.
+3. Use the masks to distinguish a zero used as a missing-value placeholder from a genuine zero-valued measurement.
+4. Keep the original aligned NPZ values unchanged for traceability and validation.
+5. Decide how the 16-dimensional `temporal_encoding` should be incorporated into the model. It is stored separately and is not part of the 155-dimensional `X_aligned` matrix.
 
-Therefore, the module's basic alignment logic has been tested, but full validation on the actual dataset remains pending.
+The model-input preprocessing should be performed downstream, rather than modifying the original extraction or alignment data. This keeps the aligned output faithful to the extracted features and allows different modelling approaches to apply their own preprocessing.
 
-## 11. Week 3 Deliverables
+## 9. Limitations and Current Scope
 
-| Deliverable | Status |
-|---|---|
-| Temporal alignment Python module | Implemented |
-| Synchronization strategy | Defined |
-| Different sequence length handling | Implemented |
-| Alignment masks | Implemented |
-| Temporal positional encoding | Implemented |
-| Synthetic testing | Passed |
-| Real-data integration | Pending |
-| Actual aligned feature validation | Pending |
+The results in this report establish that the alignment pipeline works for the synthetic test and the first inspected real video. They do not yet establish that all videos in the dataset have been aligned successfully.
 
-## 12. Summary
+The following work remains:
 
-During Week 3, a temporal alignment module was developed to synchronize manual and non-manual features for KSL translation.
+- Validate the alignment process on additional videos with different lengths and data conditions.
+- Run the alignment process over the full dataset once sample validation is satisfactory.
+- Aggregate the per-video validation reports.
+- Check for failed videos, unmatched frames, unexpected missing values, and timestamp inconsistencies.
+- Confirm that output dimensions and feature names are consistent across the dataset.
+- Coordinate the downstream NaN handling, masks, and temporal-encoding usage with the modelling stage.
 
-The module uses frame-based alignment, handles different sequence lengths, preserves missing-frame information through alignment masks, and generates separate sinusoidal positional encodings.
+The current report should therefore be read as a **sample-level implementation and validation report**, not a full-dataset completion report.
 
-Synthetic testing confirmed that the basic alignment logic works as expected. The next step is to integrate the module with the actual manual and facial NPZ files from the NIKL dataset and validate the synchronized outputs.
+## 10. Conclusion
 
-This module establishes the foundation for combining manual and non-manual feature streams in the subsequent model development stage.
+Week 3 successfully established and tested the temporal-alignment procedure for combining the manual hand stream and non-manual facial stream.
+
+The synthetic test confirmed that the shared timeline can retain a frame that is missing from one stream. After resolving the mismatch between the facial NPZ key names expected by the loader and the names actually produced by facial extraction, the first real-video alignment completed successfully.
+
+For the sample video `SXPAKOKS220760950`, the output contains 195 aligned frames, 126 manual dimensions, 29 facial dimensions, and a 155-dimensional concatenated feature vector. The 16-dimensional temporal encoding is stored separately. The two streams have no unmatched frames in this sample, and the maximum absolute timestamp difference is approximately 0.667 ms.
+
+The three first-frame NaN values are expected because angular rates cannot be calculated without a preceding frame. They are retained with validity masks so that downstream preprocessing can handle them explicitly.
+
+Overall, the Week 3 alignment implementation passed the tests performed so far. The next priority is to validate additional videos and then run and assess the alignment pipeline across the full dataset before treating the aligned data as ready for large-scale model training.
