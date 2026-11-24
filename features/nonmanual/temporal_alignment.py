@@ -2,11 +2,11 @@
 Week 3 Temporal Alignment Module for the KSL project.
 
 Current supported interfaces:
-- Person 1 repaired hand NPZ:
+- Repaired hand NPZ:
     video_id, frame_indices, timestamps_ms, fps,
     hand_model_input, hand_valid, hand_imputed,
     hand_input_available, frame_present
-- Person 2 facial feature bundle NPZ:
+- Facial feature bundle NPZ:
     video_id, frame_index, timestamps_ms, X_face_normalized,
     face_mask, head_rate_valid_mask, feature_names,
     eyebrow_mask, mouth_mask, head_pose_mask,
@@ -16,8 +16,8 @@ Primary synchronization key:
     (video_id, zero-based frame index)
 
 Timestamps are checked, not used as the primary join key. This is intentional:
-Person 2 stores floor(frame * 1000 / fps) as integer milliseconds, while
-Person 1 stores frame * 1000 / fps as floating-point milliseconds.
+Nuhaa stores floor(frame * 1000 / fps) as integer milliseconds, while
+Inkyung stores frame * 1000 / fps as floating-point milliseconds.
 
 This version aligns the streams by their shared frame indices. It does not
 interpolate between frames or fill missing facial feature values.
