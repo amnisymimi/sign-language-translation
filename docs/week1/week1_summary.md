@@ -1,247 +1,252 @@
-# Week 1 — Literature Review & Baseline Architecture Proposal (KSL Translation)
+# Week 1 — Literature Review, Baseline Design and Hand-Only Translation Baseline (KSL, NIKL)
 
-**Issue:** [Week 1][Person 3] Literature Review + Baseline Design
+**Issue:** #3 [Week 1][Person 3] Literature Review + Baseline Design (baseline training: #6)
 
-**Status:** Proposed design. Dataset chosen (NIKL); no features extracted, no model trained, no results yet.
+**Status:** Design done and implemented. The hand-only translation baseline (hands → Korean sentence) has been trained in two versions: `gru_v1` (original design) and `gru_v2` (the team's shared hand features). Ablations on clip trimming and hand normalisation are finished, and the setting for all later models is fixed: **trimmed clips + per-frame hand normalisation** (Section 6). Test was scored once, on `gru_v1`; all later choices were made on validation only.
+
+**Notebook:** `notebooks/week1/P3_week1_hand_baseline.ipynb`. Tools: `features/manual/trim_to_signing.py`, `features/manual/trim_face_to_hand.py`. All results: `results/results_table.md`.
 
 ---
 
 ## 1. Summary
 
-We will first train a **hand-only** model that translates a Korean Sign Language (KSL) clip into a Korean sentence, then test whether adding **facial information**, and its **timing relative to the hands**, improves translation.
+The project asks whether **facial information** improves Korean Sign Language (KSL) → Korean translation. To answer that, we first need a model that translates from **the hands only**, so that the hand + face model has a fair reference. Week 1 designed that baseline from the literature, and it has now been built, trained, diagnosed and improved.
 
-| Item | Decision |
+| Item | Result |
 |---|---|
-| Dataset | NIKL Korean–KSL corpus (2,905 clips in our list) |
-| Baseline input | Both hands only: 42 provided keypoints × (x, y, confidence) = 126 values per frame |
-| Baseline model | Linear projection → GRU encoder → Bahdanau attention → GRU decoder → Korean sentence |
-| Supervision | Korean sentence pairs (gloss-free). Auxiliary CTC on NIKL glosses is a separately labelled extension |
-| Metrics | Corpus BLEU-4 and chrF2 (sacreBLEU); gloss WER only for a model with a gloss head |
-| Split | Grouped by signer (`sl_speaker_id`) where possible; checked for repeated sentences |
+| Dataset | NIKL KSL corpus, `sp_10`: 2,905 clips, 8 signers, every sentence unique |
+| Split | By signer: train J, JHJ, LSH, PHS, YJ (2,299); val MK, MY (289); test SJ (317) |
+| Model | GRU encoder → Bahdanau attention → GRU decoder, Korean characters, ≈1.7M parameters |
+| `gru_v1` (original design) | Val BLEU-4 **2.14**, chrF2 **5.30**; 104 different outputs for 289 clips |
+| Best model (`gru_v2_trim_frame`) | Val BLEU-4 **4.83**, chrF2 **8.82**; 287 different outputs for 289 clips |
+| Main finding | `gru_v1` mostly repeated stock sentences; with the shared features the model reacts to the hands for almost every clip |
+| Decision for Weeks 3–5 | Trimmed clips (rest frames removed) + per-frame hand normalisation, for every model |
 
-Research questions:
-
-1. What translation performance can a hand-only model achieve on NIKL?
-2. Does adding facial information improve translation under matched conditions?
-3. Is the multimodal model sensitive to the relative timing of hand and face streams?
+In plain words: the first model mostly guessed a typical customer-service sentence. After fixing the input features, it produces a different sentence for almost every clip, gets short conversational sentences right, and often finds the right topic, but still cannot translate long sentences with specific content.
 
 ---
 
-## 2. Dataset: NIKL Korean Sign Language corpus
+## 2. Research questions
 
-Facts below come from one sample clip (`SXPAKOKS220760950`) and the clip list. Corpus-wide statistics still need a script over all JSON files (Section 8).
+1. What translation quality can a **hand-only** model reach on NIKL? *(answered for the baseline, Section 5)*
+2. Does adding **facial information** improve translation under matched conditions? *(Weeks 4–5)*
+3. Is the multimodal model sensitive to the **timing** between hands and face? *(Week 5)*
 
-### 2.1 What one sample contains
+---
 
-| JSON field | Sample value | Use |
+## 3. Literature review (short)
+
+Full reviews: Task 1–6 reports in `docs/week1/`.
+
+| Topic | Key papers | What we took from it |
+|---|---|---|
+| Recognition vs translation | Cui et al. 2017; Camgoz et al. 2018 | Two different tasks: gloss recognition (WER) and sentence translation (BLEU). Glosses help translation a lot (Sign2Gloss2Text 18.13 vs Sign2Text 9.58 BLEU-4) |
+| Joint training | Camgoz et al. 2020 (Sign Language Transformers) | An auxiliary CTC gloss loss on the encoder improves translation (9.58 → 21.80 BLEU-4). NIKL has glosses, so this is available to us |
+| Keypoints for KSL | Ko et al. 2019; Kim et al. 2022 | Keypoint input works for KSL, so we do not need RGB video for the hand stream |
+| Multimodal fusion | Multi-channel Transformers 2020; TwoStream 2022; STMC 2020; Chaudhary et al. 2024 | Separate hand and face streams with cross-attention already exist; the face helps, but gains can be small. Our contribution is the **controlled KSL study**, not the architecture |
+| Non-manual signals in KSL | Lee & Choi 2025; Lee, Dai & Jhang 2025 | Eyebrows, gaze and eye configuration mark prominence and interaction in KSL, so a hands-only model may miss meaning |
+
+**Defensible claim:** hand-only input may lose information needed for some translations. We test this; we do not assume it.
+
+---
+
+## 4. Data
+
+### 4.1 What one NIKL clip contains
+
+| Field | Example (`SXPAKOKS220760950`) | Use |
 |---|---|---|
 | `krlgg_sntenc.koreanText` | 지금부터 두 시간 안에 했으면 좋겠어요 | Translation target |
-| `sign_lang_sntenc` | 지금/부터/2시간/안(안쪽)에/해결/꼭 | Gloss sequence (CTC target, gloss WER reference) |
-| `sign_script` (strong / weak hand) | 6 glosses each, with start/end times in seconds | Gloss timing |
-| `nms_script` | `EBf` 1.399–3.174 s, `Hno` 4.898–5.365 s; 6 other codes empty | Human-annotated non-manual signals with timing |
-| `landmarks` | 195 frames × 133 points × (x, y, confidence), in pixels | Model input; no keypoint extraction needed |
-| `potogrf` | 30 fps, 1920 × 1080, 6.5 s; speaker ID, age, sex, region | Signer-grouped split |
-| `krlgg_sntenc` realm / theme / category | 문화 / 쇼핑 / 구어 > 무작위 구성 | Optional stratification |
+| `sign_lang_sntenc` | 지금/부터/2시간/안(안쪽)에/해결/꼭 | Gloss sequence (CTC, WER) |
+| `sign_script` | Start/end time of every gloss, strong and weak hand | Trimming (Section 4.3) |
+| `nms_script` | `EBf` 1.399–3.174 s, `Hno` 4.898–5.365 s | Human-annotated face/head signals |
+| `landmarks` | 195 frames × 133 keypoints × (x, y, confidence) | Model input (hands: points 91–132) |
+| `potogrf` | 30 fps, 1920 × 1080, signer ID | Signer split |
 
-The clip list contains 2,905 unique IDs (`SXPAKOKS220760950` … `SXPAKOKS221051350`).
+### 4.2 Split
 
-### 2.2 Keypoint layout (COCO-WholeBody, 133 points)
+All 2,905 sentences are unique, and no signer is in two splits. So validation and test contain **unseen signers and unseen sentences**: the model must write sentences it has never seen, from people it has never seen. This is the main reason absolute BLEU is low (Section 7).
 
-| Indices | Part | Mean confidence in sample | Use |
-|---|---|---|---|
-| 0–12 | Upper body (shoulders 5, 6) | 0.77 | Not used in the hand-only baseline |
-| 13–22 | Knees, ankles, feet | 0 (out of frame) | Drop |
-| 23–90 | Face, 68 points | 0.87 | Face stream (Person 2) |
-| 91–111 | Left hand, 21 points | 0.68 | Baseline input |
-| 112–132 | Right hand, 21 points | 0.61; 11% of points < 0.3 | Baseline input |
+### 4.3 Rest frames and trimming
 
-In the sample, "left hand" points appear on the right side of the image, i.e. the signer's own left. The `hand_pos` field (values such as `[6, 4]`) is not yet understood; check the NIKL annotation guide before using it.
+Every clip starts and ends with the signer's hands at rest. In `SXPAKOKS220760950`, the first gloss starts at 1.40 s and the last ends at 5.40 s of a 6.5 s clip; the video confirms hands down at the sides before and after.
 
-### 2.3 What this changes from the task reports
+`trim_to_signing.py` keeps each clip from **0.25 s before the first gloss to 0.25 s after the last**, using the NIKL gloss timestamps:
 
-- **Gloss annotations exist**, so gloss WER and an optional CTC head become applicable (previously marked "only if available").
-- **Keypoints are provided**, so the detector choice in Tasks 1, 4 and 6 is settled.
-- **Non-manual signals are annotated by people**, which avoids the circularity warned about in Task 3 (labelling clips from facial landmarks and then testing whether the face helps). Code meanings (`EBf` ≈ eyebrow furrow, `Hno` ≈ head nod) must be confirmed in the NIKL guide.
-- **Timing caution:** across three sample clips, 5 of 8 non-manual spans start at exactly the same time as a gloss (e.g. `EBf` and 혹시 both at 1.403 s). Non-manual times are often snapped to gloss boundaries, so annotated hand–face offsets are not reliable onset measurements for the timing experiment.
+| | Value |
+|---|---|
+| Clips trimmed with gloss timestamps | 2,905 / 2,905 |
+| Frames removed | 137,088 of 561,919 (**24.4%**) |
+| Average clip length | 193 → 146 frames |
 
-### 2.4 Checks from three sample clips
+**Why not trim by "hand detected"?** Hands at rest are still detected (100% of frames in the sample clip), so detection cannot tell rest from signing. Gloss timestamps can.
 
-| Clip | Korean text | Glosses | Frames | Weak-hand track |
-|---|---|---|---|---|
-| …760950 | 지금부터 두 시간 안에 했으면 좋겠어요 | 지금/부터/2시간/안(안쪽)에/해결/꼭 | 195 | All 6 glosses |
-| …761050 | 네 제 번호 말씀드리겠습니다 | 핸드폰/번호/말해주다 | 105 | `null` |
-| …761150 | 혹시 배수 필터 쪽 열어서 그 물을 빼 보셔도 그렇던가요 | 혹시/물/배수관/수도꼭지열다/물빠져나가다/안돼 | 270 | 3 of 6 glosses |
-
-- **Format is identical** in all three: same fields, 133 keypoints every frame, 30 fps, 1920 × 1080, similar hand confidence. The baseline design does not change.
-- **Gloss source:** use `sign_lang_sntenc` (split on `/`) for CTC and WER. The weak-hand track can be `null` or partial, and strong-hand `gloss_id`s can differ from it (`시간:2시간` vs `2시간`).
-- **Directional verbs:** 말해주다 is annotated with direction 1 → 2, so where the hands are in signing space carries meaning. Keep the per-video normalisation; never centre each hand per frame.
-- **Free translations:** Korean references contain words that are not signed (네, 제; the question ending 그렇던가요 against the gloss 안돼). BLEU will be limited by this, which is another reason to report chrF2 and to test the face stream.
-- **Same signer:** all three clips are signer `YJ`, and IDs are consecutive, so the clips may come in signer blocks. Count signers before fixing the split.
-- **`Hno` meaning unconfirmed:** in clip …760950 the nose moves mostly vertically during `Hno` (29.6 px vs 3.4 px), consistent with a nod; in the other clips the movement has no clear direction. Confirm `Hno` and `Tbt` in the NIKL guide.
+The trimmed files keep the **original frame numbers** and store `trim_start_frame` / `trim_end_frame`, so Person 2's face features can be cut to exactly the same frames (`trim_face_to_hand.py`) without re-running face extraction.
 
 ---
 
-## 3. Literature review
+## 5. Baseline: design, implementation and results
 
-### 3.1 CNN, RNN/LSTM and Transformer approaches ([Task 1](task_1_report.md))
-
-| Paper | Model | Task | Key result / lesson |
-|---|---|---|---|
-| Cui et al. (2017) | CNN + temporal conv + BLSTM + CTC, staged training | Recognition (gloss) | Test WER 46.9 → 38.7 on PHOENIX-2014 via staged optimisation; learns from ordered glosses without timings |
-| Camgoz et al. (2018) | CNN + attention RNN encoder–decoder | Translation | Test BLEU-4: Sign2Text 9.58, Sign2Gloss2Text 18.13, Gloss2Text 19.26 — gloss representations helped strongly |
-| Ko et al. (2019) | OpenPose keypoints → GRU seq2seq / Transformer | KSL translation (KETI) | Keypoints work for KSL; restricted 105-sentence emergency domain, so scores do not transfer |
-| Camgoz et al. (2020) | Transformer + auxiliary CTC | Joint recognition + translation | Video-to-text test BLEU-4 9.58 → 21.80; 24.54 is the separate Gloss2Text result |
-
-**Takeaways:** recognition and translation are different tasks; temporal modelling matters; keypoints are viable for KSL; joint CTC helps when glosses exist (NIKL has them).
-
-### 3.2 Multimodal architectures ([Task 2](task2_report.md))
-
-| Paper | Streams | Fusion | Lesson |
-|---|---|---|---|
-| Multi-channel Transformers (Camgoz et al., 2020) | Hand, mouthing, pose | Within- and cross-channel attention; averaged decoder attention | Hand+mouthing beats hand-only (mean test BLEU-4 17.76 vs 16.02 with anchoring); naive early fusion of all three can be worse (15.19) |
-| TwoStream (Chen et al., 2022) | RGB + keypoint heatmaps | Lateral connections, joint head, mBART | Adding mouth and face landmarks lowered recognition WER (36.88 → 27.19) |
-| Cross-Attention Influence Model (Chaudhary et al., 2024) | Manual + face | Parallel decoder cross-attention | Closest to our plan; manual-only 9.82 vs manual+face 9.87 BLEU-4 — small gain; attention ≠ causal influence |
-| STMC (Zhou et al., 2020) | Full frame, hands, face, pose | Intra-/inter-cue temporal paths + CTC | Keeping cue-specific paths helps (test WER 25.5 → 20.7); recognition only |
-
-**Takeaway:** separate hand/face streams with cross-attention already exist, so our contribution must be the **controlled KSL study of specific non-manual signals and hand–face timing**, not the architecture itself.
-
-### 3.3 Limitations of manual-only translation ([Task 3](task3_report.md))
-
-- **KSL evidence (Lee & Choi, 2025):** eye contact, eyebrow movement and eye configuration are associated with prominence/focus in six Deaf KSL signers; boundary effects were weaker.
-- **KSL discourse (Lee, Dai & Jhang, 2025):** gaze, face and posture contribute interactive meaning (stance, engagement) in qualitative analysis.
-- **Neural evidence:** non-hand channels carry predictive information, but gains depend on representation, fusion and capacity (Camgoz 2020; Chaudhary 2024).
-- **Evaluation gap:** plain Korean references may not encode focus or stance, so BLEU/chrF can miss what the face adds.
-
-**Defensible claim:** hand-only input may omit information relevant to some translations; we test this rather than assume it.
-
----
-
-## 4. Hand-only baseline ([Task 4](task4_report.md))
-
-### 4.1 Architecture
+### 5.1 Model
 
 ```mermaid
 flowchart TD
-    A["NIKL JSON landmarks<br/>133 points × (x, y, conf)"] --> B["Select hands<br/>indices 91–132 (42 points)"]
-    B --> C["Normalise per video<br/>divide x, y by 1920; keep trajectories"]
-    C --> D["Frame vector: 42 × (x, y, conf) = 126<br/>mask = conf < 0.3"]
-    D --> E["Linear 126 → 128 + ReLU"]
-    E --> F["GRU encoder, hidden 256"]
-    F --> G["Bahdanau attention<br/>(padding-masked)"]
-    G --> H["GRU decoder, hidden 256"]
-    H --> I["Korean sentence"]
-    F -. "extension (labelled separately)" .-> J["CTC gloss head<br/>NIKL glosses"]
-    K["Face stream, points 23–90<br/>(Person 2, Week 3–4)"] -. "not in baseline" .-> G
+    A["NIKL JSON landmarks"] --> B["Person 1: hand NPZ + repair<br/>(mask low-confidence joints, fill short gaps)"]
+    B --> T["trim_to_signing.py<br/>remove rest frames (−24% frames)"]
+    T --> C["hand_features (same code as the CTC notebook)<br/>norm='frame': each hand centred on its wrist,<br/>scaled by hand size + velocity → 170 per frame"]
+    C --> D["Linear projection → GRU encoder (hidden 256)"]
+    D --> E["Bahdanau attention (padding-masked)"]
+    E --> F["GRU decoder → Korean characters"]
+    G["Face stream (Person 2)"] -. "Weeks 4–5" .-> E
 ```
 
-### 4.2 Configuration
-
-| Component | Starting choice | Note |
+| Component | Setting | Why |
 |---|---|---|
-| Input | 42 hand points × (x, y, confidence) = 126 per frame | Strictly hand-only: no face, shoulder or body points enter the model |
-| Missing points | Confidence < 0.3 → missing; interpolate gaps ≤ 5 frames; otherwise neutral value + mask | Detection mask kept separate from padding mask |
-| Normalisation | One fixed transform per video (divide by larger frame side, 1920) | Preserves wrist trajectories and inter-hand distance |
-| Sampling | Deterministic, order-preserving; length chosen from training statistics | Same timeline later shared with the face stream |
-| Projection | Linear 126 → 128, ReLU | |
-| Encoder | 1-layer unidirectional GRU, hidden 256 | Bidirectional GRU / Transformer are later comparisons |
-| Attention | Bahdanau additive, padding-masked | |
-| Decoder | 1-layer GRU, hidden 256, target embedding 128 | |
-| Dropout | 0.2 (explicit layers; built-in GRU dropout does nothing for 1 layer) | |
-| Tokeniser | Small subword vocabulary fitted on training sentences only | |
-| Loss | Token cross-entropy, padding excluded; teacher forcing | |
-| Decoding | Greedy for the first baseline | Beam search tuned on validation only, later |
+| Output units | Korean characters (NFC), 746 from training sentences | Simple, no unknown words; subwords are a later option |
+| Encoder / decoder | GRU, hidden 256, Bahdanau attention | Standard SLT baseline (Camgoz 2018); small enough for 2,299 clips |
+| Training | Adam 1e-3, batch 16, dropout 0.2, gradient clip 1.0, up to 50 epochs | Week 1 design |
+| LR and early stopping | Validation loss (LR halved after 2 epochs without gain; stop after 7) | Loss is smooth; BLEU jumps at this level |
+| Checkpoint | Highest validation BLEU-4 | Week 1 design; changed to lowest val loss from Week 3 (Section 8) |
+| Decoding | Greedy, max 160 characters | Beam search is a later improvement |
+| Scores | sacreBLEU BLEU-4 (`ko-mecab`), chrF2; signatures saved | Comparable with other work |
 
-**Known limitation:** hand coordinates alone do not encode hand-to-face/body location explicitly, which matters for some signs.
+### 5.2 Checks before trusting results
 
----
-
-## 5. Evaluation metrics ([Task 5](task5_report.md))
-
-| Metric | Use | Setting to record |
-|---|---|---|
-| **Corpus BLEU-4** | Main sentence translation score | sacreBLEU, `tokenize=ko-mecab`; save the full signature |
-| **chrF2** | Main complementary score | sacreBLEU defaults: char order 6, β = 2, no whitespace; β = 1 only as a labelled secondary score |
-| ROUGE-L (optional) | Comparison with SLT papers | Implementation + version |
-| **Gloss WER** | Only for models with a CTC gloss head | Corpus-level: total edits ÷ total reference glosses |
-| Qualitative review | Negation, quantities, missing entities, non-manual cases | Fixed sample and rubric |
-
-Rules: score detokenised outputs; identical sample IDs, references and decoding for every compared model; keep empty predictions; no score is an "accuracy percentage".
-
-chrF2 (β = 2) is used as the main chrF because it has been the standard default since Popović's 2017 follow-up and is sacreBLEU's default, which keeps our numbers comparable with other work.
-
----
-
-## 6. Training and evaluation strategy ([Task 6](task6_report.md))
-
-### 6.1 Data split
-
-- Split by **signer** (`sl_speaker_id`) if there are enough signers; otherwise document a grouped split.
-- If the same sentence is signed by several people, also check sentence overlap between train and test.
-- Fit the tokeniser and any statistics on training data only; validation for selection; test used once at the end.
-
-### 6.2 Training settings
-
-| Item | Starting choice |
+| Check | Result |
 |---|---|
-| Optimiser | Adam, learning rate 0.001 |
-| Batch size | 16 (adjust to length and memory) |
-| Gradient clipping | Global norm 1.0 |
-| Epochs | Up to 50, early stopping |
-| Checkpoint rule | Validation corpus BLEU-4 (chrF2 monitored) |
-| LR schedule | Reduce on plateau, with patience shorter than the early-stopping patience |
-| Seeds | 3 per final configuration; report mean ± std |
+| Synthetic data: padding invariance, causal decoding, zero attention on padding | PASS (GRU and Transformer) |
+| Overfit 20 training clips, Part A features (`overfit20_gru_v2`) | BLEU-4 0 → 74.2 |
+| Overfit 20 training clips, Person 1 NPZ features (`overfit20_gru_npz`) | BLEU-4 → 100.0 |
+| Split audit | No signer or sentence shared between splits |
 
-### 6.3 Sanity checks before full training
+The model can memorise clips, so the low validation scores are not a code bug: they come from the data and the input features.
 
-1. Spot-check video ↔ sentence pairing.
-2. Plot a few hand trajectories and masks.
-3. Overfit a tiny training subset with free generation.
-4. Run the scorer on identical and clearly different sentence pairs.
+### 5.3 Results (validation, 289 clips)
 
----
+| Run | Input features | Clips | BLEU-4 ↑ | chrF2 ↑ | Lowest val loss ↓ | Different outputs |
+|---|---|---|---|---|---|---|
+| Floor: random training sentence | none | – | 0.09 | 2.28 | – | – |
+| Floor: "네 고객님 어떤 문의 사항이 있으신가요" for every clip | none | – | 1.67 | 4.22 | – | 1 |
+| `transformer_v1` | Part A | full | 1.62 | 4.09 | 2.464 | 6 |
+| `gru_v1` | Part A | full | 2.14 | 5.30 | 2.144 | 104 |
+| `gru_v2` | Person 1 NPZ, `norm="video"` | full | 4.59 | 8.78 | 2.098 | 285 |
+| `gru_v2_trim` | Person 1 NPZ, `norm="video"` | trimmed | 4.46 | 8.11 | 2.111 | 285 |
+| **`gru_v2_trim_frame`** | **Person 1 NPZ, `norm="frame"`** | **trimmed** | **4.83** | **8.82** | **2.096** | **287** |
 
-## 7. Planned experiments
+One seed per setting. Test: only `gru_v1` has been scored (BLEU-4 2.25, chrF2 5.93, 317 clips); the final model is scored once in Week 5.
 
-| Order | Experiment | Question |
+### 5.4 What changed from v1 to v2, and why it helped
+
+`gru_v1` gave the same sentence ("네 고객님 상품 구매 시 꼭 반품 신청하시면 됩니다") for 27 clips and only beat the "same sentence for every clip" floor by 0.47 BLEU-4: it was mostly **not reading the hands**. The Transformer was worse: 282 of 289 outputs were one sentence.
+
+`gru_v2` changed the **input features only** (same model, split, tokenizer and scoring):
+
+| | `gru_v1` (Part A) | `gru_v2` (Person 1 NPZ) |
 |---|---|---|
-| 1 | Hand-only GRU baseline | Does the pipeline learn and generalise? |
-| 2 | Normalisation / sampling ablations | Which preprocessing helps? |
-| 3 | + CTC gloss head (`sign_lang_sntenc` glosses) | Does gloss supervision help? Report WER separately |
-| 4 | Hand + face, early fusion | Does the face add information? |
-| 5 | Separate streams + cross-attention | Does structured interaction beat simple fusion? |
-| 6 | Shifted face stream (fixed trained model) | Is translation sensitive to hand–face timing? |
-| Optional | Hand-only Transformer | Architecture comparison |
+| Gap filling | Own interpolation | Person 1's repair (mask + short-gap interpolation) |
+| Missing joints | Low confidence values stay in the input | Set to 0, with a hand-present flag |
+| Normalisation | x, y ÷ frame size | Centred and scaled by the signer's own hand size |
+| Velocity | No | Yes |
+| Values per frame | 128 | 170 |
 
-Change one factor at a time and keep splits, references, scorer and decoding fixed. Also report results on the subset of clips with NIKL non-manual annotations (e.g. clips with `EBf`, `Hno` or `Hs`).
+Result: BLEU-4 2.14 → 4.59, chrF2 5.30 → 8.78, lower validation loss, and 104 → 285 different outputs. Because validation loss also fell, this is a real improvement, not BLEU noise. These four changes were made together, so their individual effects are not separated.
+
+**Correction to the Week 1 design.** The design said to normalise once per video and never centre each hand per frame, to keep hand location (important for directional verbs like 말해주다). The experiments did not support this: per-frame normalisation was best for both tasks (Section 6). A likely reason is that with only 5 training signers, absolute hand location varies more between signers than it helps, while hand shape transfers well to new signers.
+
+### 5.5 What the model gets right and wrong (`gru_v2_trim_frame`)
+
+| Reference | Prediction | Verdict |
+|---|---|---|
+| 네 안녕하세요 문의드릴 게 있어 왔어요 | 네 안녕하세요 문의 드릴 게 있어서 왔어요 | Correct meaning |
+| 네 알겠습니다 감사합니다 그럼 수고하세요 | 네 알겠습니다 감사합니다 수고하세요 | Correct meaning |
+| 네 회원가입 잘 알려주셔서 감사합니다 | 네 회원 가입해 주셔서 고객님 알겠습니다 감사합니다 | Right topic and speech act |
+| 저 죄송하지만 회원 탈퇴 건으로 물어볼 게 있어서 왔는데요 | 네 고객님 감사합니다 회원 탈퇴 시 보여드리면 되는 거 같아요 | Right topic (회원 탈퇴) |
+| 네 빔 프로젝트 지난 주에 에이에스 받았는데 또 안 되거든요 | (generic agent sentence) | Content missed; wrong speaker role |
+| 네 그렇습니다 포토 리뷰 쓰시고 적립금도 받으십시오 | 네 그렇습니다 그럼 그러면 그러면 … 됩니다 | Repetition loop |
+
+Patterns:
+
+1. **Sentence type is learned:** greetings, thanks, requests and questions are usually recognised.
+2. **Topic words often come through** (회원 가입/탈퇴, 등급, 취소, 이벤트, 결제), but not always in the right sentence.
+3. **Specific content is missed:** numbers, product names, technical and fingerspelled words. This matches the CTC model, which recognises frequent conversational glosses but not rare content glosses.
+4. **Speaker role is confused:** customer sentences often come out as agent sentences ("네 고객님 …"), the most common style in training.
+5. **Repetition loops** in 8 of 289 outputs (one reaches the 160-character limit): a known weakness of greedy character-level decoding.
+
+In one line: **the model recognises what kind of sentence is signed, but not yet what it is about.**
 
 ---
 
-## 8. Open items
+## 6. Ablations and the decision for Weeks 3–5
 
-- [ ] Script over all 2,905 JSONs: unique sentences, signer count, clip lengths, gloss vocabulary, non-manual code frequencies.
-- [ ] Confirm non-manual code meanings and `hand_pos` from the NIKL guide.
-- [ ] Check whether non-manual timings are snapped to gloss boundaries.
-- [ ] Fix the split and save file lists in the repo.
-- [ ] Agree the feature contract with Person 1 (hands) and Person 2 (face): shared video IDs, frame indices, masks.
-- [ ] GPU budget per run.
+Both tasks were run with the same signer split, so the choices can be compared across them. CTC results come from the Week 2 notebook (dev, 289 clips).
+
+| Setting | GRU val BLEU-4 / chrF2 | CTC dev WER ↓ |
+|---|---|---|
+| Per-video normalisation, full clips | 4.59 / 8.78 | 81.61 |
+| Per-video normalisation, trimmed | 4.46 / 8.11 | 75.85 |
+| Location + shape (`norm="both"`), trimmed | – | 73.72 |
+| **Per-frame normalisation, trimmed** | **4.83 / 8.82** | **68.60** |
+| (`ctc_hand_v1`: per-frame, full clips, old tokenizer) | – | 77.44 |
+
+- **Trimming** helps CTC clearly (≈ 6 WER points) and does not change the GRU. CTC has to align every frame with a gloss, so rest frames hurt it; the GRU's attention can already ignore them. Trimming also makes epochs ≈ 40% faster.
+- **Per-frame normalisation** is best on both tasks; for CTC by more than 5 WER points, far above the run-to-run noise seen in the velocity ablation (0.37 points).
+- **Decision:** every later model (Week 3 decoder, hand-only reference, fusion models) uses **trimmed clips + `norm="frame"`**, so the hand + face comparison differs only in the face stream.
 
 ---
 
-## 9. References
+## 7. Why the scores are low, and limitations
 
-1. Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. *CVPR*, 7784–7793. https://openaccess.thecvf.com/content_cvpr_2018/html/Camgoz_Neural_Sign_Language_CVPR_2018_paper.html
-2. Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). Neural Sign Language Translation based on Human Keypoint Estimation. arXiv:1811.11436. https://arxiv.org/abs/1811.11436
-3. Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation. *CVPR*. https://arxiv.org/abs/2003.13830
-4. Cui, R., Liu, H., & Zhang, C. (2017). Recurrent Convolutional Neural Networks for Continuous Sign Language Recognition by Staged Optimization. *CVPR*, 7361–7369. https://openaccess.thecvf.com/content_cvpr_2017/html/Cui_Recurrent_Convolutional_Neural_CVPR_2017_paper.html
-5. Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). Multi-channel Transformers for Multi-articulatory Sign Language Translation. arXiv:2009.00299. https://arxiv.org/abs/2009.00299
-6. Chen, Y., Zuo, R., Wei, F., Wu, Y., Liu, S., & Mak, B. (2022). Two-Stream Network for Sign Language Recognition and Translation. *NeurIPS*. https://arxiv.org/abs/2211.01367
-7. Chaudhary, L., Xu, F., & Nwogu, I. (2024). Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis. arXiv:2409.08162. https://arxiv.org/abs/2409.08162
-8. Zhou, H., Zhou, W., Zhou, Y., & Li, H. (2020). Spatial-Temporal Multi-Cue Network for Continuous Sign Language Recognition. *AAAI*. https://arxiv.org/abs/2002.03187
-9. Lee, J., & Choi, Y. (2025). Visual prosody in Korean Sign Language: (non)manual cues for boundary and prominence. *Frontiers in Psychology, 16*, 1601842. https://doi.org/10.3389/fpsyg.2025.1601842
+- **Unseen sentences and signers:** every validation sentence is new, so the model must generate, not retrieve.
+- **Small data:** 2,299 training clips; the decoder learns Korean from scratch, character by character.
+- **Free translations:** references contain words that are not signed (네, 제, sentence endings), which caps BLEU; chrF2 is reported for that reason.
+- **One seed per setting:** the Week 1 plan asked for 3 seeds (mean ± std). GRU differences under ≈ 0.5 BLEU-4 should not be over-read.
+- **Checkpoint by BLEU:** at BLEU ≈ 4, BLEU jumps between epochs, so the saved checkpoint (epoch 14) is later than the lowest validation loss (epoch 9).
+- **Mixed change v1 → v2:** four feature changes were made together (Section 5.4).
+- **Only `sp_10`** of NIKL is used so far (other parts are ≈ 11 GB each).
+
+---
+
+## 8. Next steps
+
+| Step | Why |
+|---|---|
+| Week 3 decoder on the CTC `HandEncoder`, trimmed + `norm="frame"` | One shared hand encoder for all later models |
+| Joint CTC + translation loss | Forces the encoder to recognise individual signs (Camgoz 2020); targets the "content missed" problem |
+| Checkpoint by lowest validation loss; report output variety | BLEU at this level is too noisy for selection |
+| Beam search + repeated n-gram blocking | Removes repetition loops without retraining |
+| 2 more seeds for the final hand-only setting | Mean ± std, as planned |
+| Fusion: trimmed hand + Person 2's face features, cut with `trim_face_to_hand.py` | Same frames for both streams; face extraction not repeated |
+| Face statistics from training signers only | Avoid val/test information leaking into normalisation |
+| Test the face on question vs statement | Questions are often marked on the face (e.g. `EBf`), a sentence type the hand-only model confuses |
+
+---
+
+## 9. Open items from the Week 1 plan
+
+- [x] Corpus statistics: 2,905 clips, 8 signers, all sentences unique.
+- [x] Fixed split saved in `splits/` (signer-independent, no shared sentences).
+- [x] Feature contract with Person 1 (hand NPZ) and Person 2 (face NPZ): shared video IDs and original frame indices.
+- [x] Normalisation / sampling ablations (Section 6).
+- [ ] Confirm non-manual code meanings (`EBf`, `Hno`, `Tbt`) and `hand_pos` in the NIKL guide.
+- [ ] Check whether non-manual timings are snapped to gloss boundaries (5 of 8 spans in 3 sample clips were).
+- [ ] 3 seeds for the final configuration.
+- [ ] Download further NIKL parts on AWS (not the laptop).
+
+---
+
+## 10. References
+
+1. Camgoz, N. C., Hadfield, S., Koller, O., Ney, H., & Bowden, R. (2018). Neural Sign Language Translation. *CVPR*, 7784–7793.
+2. Ko, S.-K., Kim, C. J., Jung, H., & Cho, C. (2019). Neural Sign Language Translation based on Human Keypoint Estimation. arXiv:1811.11436.
+3. Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). Sign Language Transformers: Joint End-to-end Sign Language Recognition and Translation. *CVPR*. arXiv:2003.13830.
+4. Cui, R., Liu, H., & Zhang, C. (2017). Recurrent Convolutional Neural Networks for Continuous Sign Language Recognition by Staged Optimization. *CVPR*, 7361–7369.
+5. Camgoz, N. C., Koller, O., Hadfield, S., & Bowden, R. (2020). Multi-channel Transformers for Multi-articulatory Sign Language Translation. arXiv:2009.00299.
+6. Chen, Y., Zuo, R., Wei, F., Wu, Y., Liu, S., & Mak, B. (2022). Two-Stream Network for Sign Language Recognition and Translation. *NeurIPS*. arXiv:2211.01367.
+7. Chaudhary, L., Xu, F., & Nwogu, I. (2024). Cross-Attention Based Influence Model for Manual and Nonmanual Sign Language Analysis. arXiv:2409.08162.
+8. Zhou, H., Zhou, W., Zhou, Y., & Li, H. (2020). Spatial-Temporal Multi-Cue Network for Continuous Sign Language Recognition. *AAAI*. arXiv:2002.03187.
+9. Lee, J., & Choi, Y. (2025). Visual prosody in Korean Sign Language: (non)manual cues for boundary and prominence. *Frontiers in Psychology, 16*, 1601842.
 10. Lee, S., Dai, Z., & Jhang, S.-E. (2025). Visual Grammar as a Theoretical Framework for Sign Language Analysis: A Multimodal Study of Korean Sign Language. *Sign Languages and Linguistics Convergence Research, 2*(2), 137–162.
-11. Kim, Y., Kwak, M., Lee, D., Kim, Y., & Baek, H. (2022). Keypoint based Sign Language Translation without Glosses. arXiv:2204.10511. https://arxiv.org/abs/2204.10511
-12. Popović, M. (2015). chrF: character n-gram F-score for automatic MT evaluation. *WMT*, 392–395. https://aclanthology.org/W15-3049/
-13. Papineni, K., Roukos, S., Ward, T., & Zhu, W.-J. (2002). BLEU: a Method for Automatic Evaluation of Machine Translation. *ACL*, 311–318. https://aclanthology.org/P02-1040/
-14. Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. *WMT*, 186–191. https://aclanthology.org/W18-6319/
-15. Zhou, B., et al. (2023). Gloss-free Sign Language Translation: Improving from Visual-Language Pretraining. *ICCV*. https://arxiv.org/abs/2307.14768
-16. Chen, Y., Wei, F., Sun, X., Wu, Z., & Lin, S. (2022). A Simple Multi-Modality Transfer Learning Baseline for Sign Language Translation. *CVPR*. https://arxiv.org/abs/2203.04287
+11. Kim, Y., Kwak, M., Lee, D., Kim, Y., & Baek, H. (2022). Keypoint based Sign Language Translation without Glosses. arXiv:2204.10511.
+12. Popović, M. (2015). chrF: character n-gram F-score for automatic MT evaluation. *WMT*, 392–395.
+13. Papineni, K., Roukos, S., Ward, T., & Zhu, W.-J. (2002). BLEU: a Method for Automatic Evaluation of Machine Translation. *ACL*, 311–318.
+14. Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. *WMT*, 186–191.
