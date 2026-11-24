@@ -188,6 +188,17 @@ Both tasks were run with the same signer split, so the choices can be compared a
 | **Per-frame normalisation, trimmed** | **4.83 / 8.82** | **68.60** |
 | (`ctc_hand_v1`: per-frame, full clips, old tokenizer) | – | 77.44 |
 
+**Seed check (CTC, trimmed + `norm="frame"`, dev).** Same settings, only the random seed changes (weight initialisation, shuffling, dropout, augmentation):
+
+| Seed | Dev WER ↓ | Exact sequences | Lowest dev loss |
+|---|---|---|---|
+| 42 (`ctc_trim_frame`) | 68.60 | 2.1% | 4.99 |
+| 1 (`ctc_trim_frame_s1`) | 68.98 | 2.1% | 5.13 |
+| 2 (`ctc_trim_frame_s2`) | 66.47 | 2.8% | 4.94 |
+| **Mean ± std** | **68.02 ± 1.35** | | |
+
+The seed-to-seed spread (± 1.35) is 4–6 times smaller than the gap to the next settings (`both` 73.72, `video` 75.85), so the choice of trimmed + per-frame normalisation is not due to a lucky seed. GRU seeds (`gru_v2_trim_frame` vs `gru_v2`) are still running.
+
 - **Trimming** helps CTC clearly (≈ 6 WER points) and does not change the GRU. CTC has to align every frame with a gloss, so rest frames hurt it; the GRU's attention can already ignore them. Trimming also makes epochs ≈ 40% faster.
 - **Per-frame normalisation** is best on both tasks; for CTC by more than 5 WER points, far above the run-to-run noise seen in the velocity ablation (0.37 points).
 - **Decision:** every later model (Week 3 decoder, hand-only reference, fusion models) uses **trimmed clips + `norm="frame"`**, so the hand + face comparison differs only in the face stream.
