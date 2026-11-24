@@ -163,6 +163,17 @@ All runs find 누르다 ("press"); trimming adds the sentence-final 때(시간) 
 
 **Decision:** every later model (Week 3 decoder, hand-only reference, fusion models) uses **trimmed clips + `norm="frame"`**. The translation baseline agrees (Section 5.6).
 
+**Seed check (CTC, trimmed + `norm="frame"`, dev).** Same settings, only the random seed changes (weight initialisation, shuffling, dropout, augmentation):
+
+| Seed | Dev WER ↓ | Exact sequences | Lowest dev loss |
+|---|---|---|---|
+| 42 (`ctc_trim_frame`) | 68.60 | 2.1% | 4.99 |
+| 1 (`ctc_trim_frame_s1`) | 68.98 | 2.1% | 5.13 |
+| 2 (`ctc_trim_frame_s2`) | 66.47 | 2.8% | 4.94 |
+| **Mean ± std** | **68.02 ± 1.35** | | |
+
+The seed-to-seed spread (± 1.35) is 4–6 times smaller than the gap to the next settings (`both` 73.72, `video` 75.85), so the choice of trimmed + per-frame normalisation is not due to a lucky seed. GRU seeds (`gru_v2_trim_frame` vs `gru_v2`) are still running.
+
 ### 5.3 Dummy check with per-video normalisation
 
 With `norm="video"`, the dummy check reached dev WER 73.03% after 40 epochs instead of 0.00%. This is a property of the dummy data, not a bug: each dummy gloss is defined only by a hand shape, placed at a random position. Per-frame normalisation removes the position, so the shape is easy to learn; per-video normalisation keeps it, so the model must learn to ignore it. It pointed to the same conclusion as the real data in Section 5.2.
