@@ -1,0 +1,30 @@
+{
+  "config": {
+    "model": "gru",
+    "input_dim": 170,
+    "hidden": 256,
+    "d_model": 128,
+    "layers": 2,
+    "heads": 4,
+    "dropout": 0.2,
+    "lr": 0.001,
+    "batch_size": 16,
+    "epochs": 50,
+    "early_patience": 7,
+    "lr_patience": 2,
+    "max_tokens": 160,
+    "bleu_tokenize": "ko-mecab",
+    "norm": "frame",
+    "use_velocity": true,
+    "augment": false,
+    "seed": 42
+  },
+  "data_sha256": "7e1981753f7d7faa5c435b7f3300bddc1cc7362ed1add20566c432d5821b95bc",
+  "overfit": 0,
+  "device": "cuda",
+  "parameters": 1871003,
+  "torch_version": "2.11.0+cu128",
+  "numpy_version": "2.5.5",
+  "checkpoint_rule": "max validation BLEU-4, ties broken by chrF2 then lower val loss",
+  "lr_and_early_stopping": "validation loss"
+}
