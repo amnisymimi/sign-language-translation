@@ -1,0 +1,83 @@
+{
+  "source": "NIKL Sign Language Parallel Corpus 2022, sp_7-sp_10",
+  "rules": [
+    "by signer: train J, JHJ, LSH, PHS, YJ | val MK, MY | test SJ",
+    "by conversation: slot = sample_id without its last 2 digits; one slot, one split",
+    "by sentence: no Korean sentence in two splits"
+  ],
+  "scales": {
+    "x1": "sp_10",
+    "x2": "sp_10 + sp_9",
+    "x4": "sp_10 + sp_7 + sp_8 + sp_9"
+  },
+  "files": {
+    "train_x1": {
+      "clips": 2299,
+      "signers": {
+        "J": 951,
+        "JHJ": 184,
+        "LSH": 3,
+        "PHS": 187,
+        "YJ": 974
+      },
+      "parts": {
+        "sp_10": 2299
+      }
+    },
+    "train_x2": {
+      "clips": 4527,
+      "signers": {
+        "J": 1865,
+        "JHJ": 359,
+        "LSH": 4,
+        "PHS": 367,
+        "YJ": 1932
+      },
+      "parts": {
+        "sp_10": 2299,
+        "sp_9": 2228
+      }
+    },
+    "train_x4": {
+      "clips": 8993,
+      "signers": {
+        "J": 3709,
+        "JHJ": 706,
+        "LSH": 15,
+        "PHS": 732,
+        "YJ": 3831
+      },
+      "parts": {
+        "sp_10": 2299,
+        "sp_7": 2237,
+        "sp_8": 2229,
+        "sp_9": 2228
+      }
+    },
+    "val": {
+      "clips": 1004,
+      "signers": {
+        "MK": 384,
+        "MY": 620
+      },
+      "parts": {
+        "sp_10": 289,
+        "sp_7": 236,
+        "sp_8": 239,
+        "sp_9": 240
+      }
+    },
+    "test": {
+      "clips": 1216,
+      "signers": {
+        "SJ": 1216
+      },
+      "parts": {
+        "sp_10": 317,
+        "sp_7": 298,
+        "sp_8": 301,
+        "sp_9": 300
+      }
+    }
+  }
+}
