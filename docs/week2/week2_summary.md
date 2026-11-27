@@ -2,7 +2,7 @@
 
 **Issue:** #6 [Week 2][Person 3] Hand-Only Baseline
 
-**Status:** A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on Person 1's NIKL hand features and scored once on the held-out test signer (`ctc_hand_v1`). Since then, three fixes were made (tokenizer, augmentation, hand normalisation option) and two preprocessing questions were tested on dev: **clip trimming** and **hand normalisation**. The best setting, **trimmed clips + per-frame normalisation** (`ctc_trim_frame`), lowers dev WER from 77.44% to **68.60%** and is now used by every later model (Section 5.2). The translation baseline from the Week 1 design was improved in the same way (`gru_v1` → `gru_v2_trim_frame`, Section 5.6).
+**Status:** A hand-only gloss recognition baseline (CTC) is implemented, checked on dummy data, trained on Person 1's NIKL hand features and scored once on the held-out test signer (`ctc_hand_v1`). Since then, three fixes were made (tokenizer, augmentation, hand normalisation option) and two preprocessing questions were tested on dev: **clip trimming** and **hand normalisation**. The best setting, **trimmed clips + per-frame normalisation** (`ctc_trim_frame`), lowers dev WER from 77.44% to **68.60%** and is now used by every later model (Section 5.2). The translation baseline from the Week 1 design was improved in the same way (`gru_v1` → `gru_v2_trim_frame`, Section 5.6). **Update:** training data was then scaled from 1 to 8 NIKL parts (sp_3–10) on a signer- and conversation-independent split: dev WER **47.91 ± 0.79** (`ctc_b8_x8`). Stronger dropout did not help, so the final setting stays augmentation + dropout 0.3 (Sections 11–12).
 
 **Notebooks:** `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb` (CTC); `notebooks/week1/P3_week1_hand_baseline.ipynb` (GRU translation). Tools: `features/manual/trim_to_signing.py`. All results: `results/results_table.md`.
 
@@ -17,15 +17,20 @@ This week I built and trained the first model that reads **only the signer's han
 | Task | Hand keypoints → **gloss sequence** (e.g. `지금/부터/2시간/안(안쪽)에/해결/꼭`) |
 | Input | Person 1's NIKL hand features: 2 hands × 21 joints × (x, y) per frame, plus hand flags and velocity |
 | Model | Frame MLP → temporal convolution (4× shorter) → 2-layer BiLSTM → CTC, about 2.1M parameters |
-| Data split | By signer: train J, JHJ, LSH, PHS, YJ (2,299 clips); dev MK, MY (289); test SJ (317) |
-| First baseline (`ctc_hand_v1`) | Dev WER **77.44%**, test WER **74.58%** (scored once) |
-| **Best setting (`ctc_trim_frame`)** | Dev WER **68.60%**, 2.1% of dev clips fully correct (v1: 0.35%) |
+| Split (sp_10) | By signer: train J, JHJ, LSH, PHS, YJ (2,299 clips); dev MK, MY (289); test SJ (317) |
+| Split (8 parts, final) | Same signers, also by conversation: train up to 17,887; dev 1,928; test 2,379 (Sections 11–12) |
+| First baseline (`ctc_hand_v1`, sp_10) | Dev WER **77.44%**, test WER **74.58%** (scored once) |
+| Best setting on sp_10 (`ctc_trim_frame`) | Dev WER **68.02 ± 1.35%** (3 seeds; seed 42: 68.60), 2.1% of dev clips fully correct (v1: 0.35%) |
 | Trimming (rest frames removed) | −5.8 WER points (per-video normalisation: 81.61 → 75.85); epochs ≈ 35% faster |
 | Normalisation (trimmed clips) | Per frame 68.60 < location + shape 73.72 < per video 75.85 |
 | Velocity ablation (v1) | No measurable benefit (77.07 vs 77.44) |
-| Translation baseline | `gru_v1` val BLEU-4 2.14 → `gru_v2_trim_frame` **4.83**; different outputs 104 → 287 of 289 |
+| Translation baseline (sp_10) | `gru_v1` val BLEU-4 2.14 → `gru_v2_trim_frame` **4.83**; different outputs 104 → 287 of 289 |
+| More data (8-part split) | Dev WER 66.73 (x1, 2,299 clips) → **47.91 ± 0.79** (x8, 17,887 clips); diminishing returns (Section 12) |
+| **Final hands-only model** (`ctc_b8_x8`) | 8 parts, trimmed, per frame, augmentation on, dropout 0.3: dev WER **47.91 ± 0.79%** (3 seeds); dropout 0.4 / 0.5 no better (Section 12.6). Reference for the fusion models |
 
-In plain words: on signers the model has never seen, the first version made about three errors for every four reference glosses. Removing the rest frames at the start and end of each clip, and describing each hand by its own shape, brings this down to about two errors in three. That is still high, but expected for this data (Section 6), and it is the number later models have to beat.
+Scores on the sp_10 split (dev 289 clips) and the 8-part split (dev 1,928 clips) are on different clips, so they show the trend but are not directly comparable.
+
+In plain words: on signers the model has never seen, the first version made about three errors for every four reference glosses. Removing the rest frames at the start and end of each clip, and describing each hand by its own shape, brings this down to about two errors in three. Training on 8 times more data (same signers, more examples per sign) brings it down to about one error in two (47.91%). That is still high, but expected for this data (Section 6), and the final model `ctc_b8_x8` is the number later models have to beat.
 
 ---
 
@@ -234,7 +239,7 @@ The CTC model showed from the start that **the hand features carry real sign inf
 | **Small dataset, one seed** | One run per setting; Week 1 planned 3 seeds with mean ± std. Differences under about 1 WER point should not be over-read; the 5–7 point differences in Section 5.2 are well above that. |
 | **Hand location not used** | The chosen per-frame normalisation sees handshape and finger motion, but not where the hands are in signing space. This was tested, not assumed (Section 5.2): with 5 training signers, location hurt more than it helped. It may matter more with more signers or with a body reference point (e.g. shoulders), which our hand-only files don't contain. |
 | **Gloss recognition, not translation** | WER on glosses is not the BLEU/chrF translation score. The two metrics can't be compared directly. |
-| **Only `sp_10`** | One part of NIKL is used so far; more parts mean more signers and more examples of rare glosses. |
+| **Only `sp_10`** | Sections 1–7 use one part of NIKL. Later, 8 parts (sp_3–10) were added (Sections 11–12); they add examples of rare glosses but **no new signers** (the same 8 signers are in every part). |
 | **Test not yet scored for the new setting** | `ctc_trim_frame` is chosen on dev; its test score is computed once, at the end, so it stays an honest estimate. |
 
 ---
@@ -324,12 +329,110 @@ The parameter count grows only because the output layer has one class per traini
 
 | Item | Note |
 |---|---|
-| Test set | Not scored yet. Score once, at the end (Week 5), on the final setting (`ctc_big_x4`). |
-| Only 4 of 10 parts | The remaining 6 parts were not used; since the CTC curve is flattening, more data alone would likely give smaller gains here than for translation (Week 1 addendum). |
+| Test set | Not scored on this split. Superseded by the 8-part split (Section 12): the final run is `ctc_b8_x8`. |
+| Only 4 of 10 parts | Done: 4 more parts added (Section 12). |
 | Single test signer | Test is still one person (SJ); the bigger test set makes the estimate more precise, not more general across signers. |
 | Team | The big split should be shared with Persons 1 and 2 so all final models use the same dev and test. |
 
 **Scripts:** `check_new_parts.py` (signer/sentence check per part), `make_big_splits.py` (big split, both notebook formats). `make_scaled_splits.py` was an earlier version that kept the old 289 / 317 dev/test; superseded.
+
+---
+
+## 12. Addendum — 8-part split (sp_3–10), fit check and regularisation
+
+**Notebook:** `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb`, sections C3j–C3l.
+**Questions:** (1) does CTC keep improving with twice as much data? (2) is the model over- or underfitting? (3) does stronger dropout help?
+
+### 12.1 Data added
+
+| Step | What was done | Result |
+|---|---|---|
+| Download | NIKL parts sp_3, sp_4, sp_5, sp_6 | 2,905 clips per part |
+| Hand extraction → repair → trimming | Same Person 1 pipeline as sp_7–10 (one PowerShell loop per part); sp_3 hand NPZs made by a teammate | 2,905 / 2,905 per part |
+| Duplicate / signer / sentence check | `check_new_parts.py` | 0 overlap; same 8 signers; all sentences new |
+
+### 12.2 Slot rule (fixed for the older parts)
+
+- The conversation ID number is **10 lower per part**: sp_10 `…0950`, sp_9 `…0940`, …, sp_4 `…0890`, sp_3 `…0880`.
+- The 4-part rule ("drop the last 2 digits") breaks for sp_3 and sp_4, which cross a hundreds boundary. The new rule is arithmetic: slot = the sp_10 ID, i.e. `vid[:8] + str(int(vid[8:]) + (10 − k) × 10)` for part sp_k.
+- `make_b8_splits.py` checks the rule: about 93% of slots keep the same signer in every part, and the script stops if this falls below 70%.
+
+### 12.3 New split ("b8", `make_b8_splits.py`)
+
+Same rules as the big split (Section 11.3): signer-, conversation- and sentence-independent; dev/test fixed, only train grows.
+
+| Scale | Train parts | Train clips | Dev clips | Test clips |
+|---|---|---|---|---|
+| x1 | sp_10 | 2,299 | 1,928 | 2,379 |
+| x2 | + sp_9 | 4,527 | 1,928 | 2,379 |
+| x4 | + sp_7, sp_8, sp_9 | 8,993 | 1,928 | 2,379 |
+| x8 | + sp_3 … sp_9 | 17,887 | 1,928 | 2,379 |
+
+- Shares at x8: about 80 / 9 / 11. What matters for precise evaluation is the absolute dev/test size (now ≈ 2,000 clips each), not the ratio.
+- All NPZ paths checked (`missing: 0`). Results are **not comparable** with the 4-part or old split (different dev/test clips).
+
+### 12.4 Learning curve (dev; setting `ctc_trim_frame`: augmentation on, dropout 0.3)
+
+| Scale | Train clips | Gloss vocab | **Dev WER** ↓ | Unseen dev glosses |
+|---|---|---|---|---|
+| x1 | 2,299 | 1,935 | 66.73 | 8.5% |
+| x2 | 4,527 | 2,670 | 58.82 | 6.5% |
+| x4 | 8,993 | 3,725 | 51.49 | 5.0% |
+| **x8** | **17,887** | 5,165 | **47.91 ± 0.79** (seeds 42 / 1 / 2: 48.15 / 48.55 / 47.03) | 3.8% |
+
+Run folders: `runs/ctc_b8_x1` … `ctc_b8_x8` (+ `_s1`, `_s2` for x8). About 2.3 min/epoch at x8 on the GTX 1650.
+
+- **More data keeps helping, with diminishing returns:** −7.9, −7.3, then −3.6 WER per doubling. The last step is still about 4.5× the seed spread, so it is real.
+- **Most of the gain is better recognition of known glosses:** unseen dev glosses fall only 4.7 points while WER falls about 19.
+- **Gloss recognition is levelling off, translation is not** (Week 1 summary, Addendum 2: +2.0 BLEU-4 from x4 to x8).
+
+### 12.5 Over- / underfitting check (`fit_check`, train vs dev loss per epoch)
+
+| Run | Train loss (end) | Best dev loss | Gap | Best epoch | Dev rise after best |
+|---|---|---|---|---|---|
+| `ctc_b8_x1` | 0.91 | 4.78 | 3.86 | 33 | 0.04 |
+| `ctc_b8_x2` | 0.71 | 4.07 | 3.36 | 27 | 0.03 |
+| `ctc_b8_x4` | 0.78 | 3.35 | 2.57 | 17 | 0.04 |
+| `ctc_b8_x8` | 0.67 | 3.09 | 2.42 | 20 | 0.01 |
+
+Plot: `runs/fit_check_ctc_b8.png`.
+
+- **Not underfitting:** train loss gets very low at every scale.
+- **Overfitting at every scale:** a large train–dev gap; dev loss flattens while train loss keeps falling.
+- **More data reduces it:** the gap shrinks 3.86 → 2.42 and the best dev loss falls 4.78 → 3.09.
+- **Early stopping** keeps the best-dev checkpoint, so the reported WER is honest: overfitting limits the score, it does not inflate it.
+
+### 12.6 Regularisation at x8: stronger dropout (seed 42)
+
+A change counts only if it beats the baseline by more than 2× the seed spread (WER ≤ 46.3).
+
+| Run | Dropout | Dev WER ↓ | Train loss (end) | Best dev loss | Gap |
+|---|---|---|---|---|---|
+| **`ctc_b8_x8`** | **0.3** | **48.15** | 0.67 | **3.09** | 2.42 |
+| `ctc_b8_x8_do4` | 0.4 | 48.29 | 0.74 | 3.17 | 2.43 |
+| `ctc_b8_x8_do5` | 0.5 | 48.28 | 0.81 | 3.31 | 2.50 |
+
+- **No effect on WER** (within seed noise) and **no smaller gap**: stronger dropout only slows training while dev loss gets slightly worse.
+- So the remaining gap is mainly a **signer gap** (dev signers MK, MY sign differently from the 5 training signers): more data and more signers reduce it; standard regularisation does not.
+
+### 12.7 Decision
+
+**Final hands-only CTC setting:** BiLSTM + CTC, Person 1's repaired hands (170 features), trimmed clips, `norm="frame"`, **augmentation on, dropout 0.3** (the defaults) → run **`ctc_b8_x8`**, dev WER **47.91 ± 0.79** (3 seeds).
+
+- The GRU translation model now uses the same regularisation (Week 1 summary, Addendum 2), so both tasks share one setting.
+- The hands + face fusion models must use the same setting, so that any gain comes from the face features only.
+
+### 12.8 Limitations and next steps
+
+| Item | Note |
+|---|---|
+| Test set | Not scored yet. Score once in Week 5 on `ctc_b8_x8` (test signer SJ, 2,379 clips). |
+| Signer gap | Main remaining source of error; only 5 training signers. Signer-level normalisation or more signers would target it, not more dropout. |
+| Single test signer | Test is still one person (SJ): the bigger test set makes the estimate more precise, not more general across signers. |
+| Fusion | Needs the face features (Person 2) for all 8 parts. |
+| Team | The b8 split should be shared with Persons 1 and 2 so all final models use the same dev and test. |
+
+**Scripts:** `make_b8_splits.py` (8-part split, both notebook formats, slot check). `make_big_splits.py` (4-part split, Section 11) is kept as the record of that step.
 
 ---
 
@@ -352,8 +455,9 @@ The parameter count grows only because the output layer has one class per traini
 | 2 | Train the Week 3 model **hands only** (`w3_hand_v1`) as the hand-only reference for fusion | Fusion (#12) is built on the Week 3 model, so the same model without the face is the fair comparison |
 | 3 | Choose checkpoints by **lowest val loss**, and report output variety for every run | At BLEU ≈ 2–5, val BLEU-4 is noisy and can pick a collapsed early epoch |
 | 4 | Beam search with repeated n-gram blocking | Removes repetition loops in translation without retraining |
-| 5 | 3 seeds for the final configuration; re-run the dummy check with `norm="frame"` and the current code | Mean ± std as planned; confirms the updated pipeline end to end |
-| 6 | Score `ctc_trim_frame` (or the final CTC model) on test once, in Week 5 | Keeps the test result honest |
+| 5 | Re-run the dummy check with `norm="frame"` and the current code (3 seeds for the final configuration: done, `ctc_b8_x8`) | Confirms the updated pipeline end to end |
+| 6 | Score the final CTC model `ctc_b8_x8` on test once, in Week 5 (8-part split, 2,379 clips) | Keeps the test result honest |
+| 7 | Week 3 and fusion models on the 8-part split, same setting (augmentation + dropout 0.3) | Hand-only and hand + face models must differ only in the face stream |
 
 ---
 
@@ -368,6 +472,9 @@ The parameter count grows only because the output layer has one class per traini
 | `runs/ctc_hand_v1/`, `runs/ctc_hand_v1_novel/` | First baseline and velocity ablation (`test_scores.json` for v1 only) |
 | `runs/ctc_hand_v2/`, `runs/ctc_hand_v2_trim/`, `runs/ctc_trim_both/`, `runs/ctc_trim_frame/` | Trimming and normalisation runs: `config.json`, `history.json`, `vocab.json`, `best_dev_predictions.json`, `best.pt` (not committed) |
 | `ctc_splits/`, `ctc_splits_trimmed/` | `train.jsonl`, `dev.jsonl`, `test.jsonl` (same signers) |
+| `check_new_parts.py`, `make_big_splits.py`, `make_b8_splits.py` | Per-part signer/sentence check; 4-part split; 8-part split (both notebook formats, slot check) |
+| `ctc_splits_big_x1/x2/x4`, `ctc_splits_b8_x1/x2/x4/x8` | 4-part and 8-part splits (dev/test fixed, train grows) |
+| `runs/ctc_big_*`, `runs/ctc_b8_*` | Learning-curve, seed and dropout runs (Sections 11–12) |
 
 Data, features and checkpoints stay outside the repository.
 
