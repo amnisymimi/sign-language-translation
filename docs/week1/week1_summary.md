@@ -2,7 +2,7 @@
 
 **Issue:** #3 [Week 1][Person 3] Literature Review + Baseline Design (baseline training: #6)
 
-**Status:** Design done and implemented. The hand-only translation baseline (hands → Korean sentence) has been trained in two versions: `gru_v1` (original design) and `gru_v2` (the team's shared hand features). Ablations on clip trimming and hand normalisation are finished, and the setting for all later models is fixed: **trimmed clips + per-frame hand normalisation** (Section 6). Test was scored once, on `gru_v1`; all later choices were made on validation only.
+**Status:** Design done and implemented. The hand-only translation baseline (hands → Korean sentence) has been trained in two versions: `gru_v1` (original design) and `gru_v2` (the team's shared hand features). Ablations on clip trimming and hand normalisation are finished, and the setting for all later models is fixed: **trimmed clips + per-frame hand normalisation** (Section 6). Test was scored once, on `gru_v1`; all later choices were made on validation only. **Update:** training data was then scaled from 1 to 8 NIKL parts (sp_3–10) on a new signer- and conversation-independent split, and regularisation was tested; the final hands-only setting is now **augmentation + dropout 0.3** (`gru_b8_x8_aug_do3`, val BLEU-4 10.39; Addendum 2).
 
 **Notebook:** `notebooks/week1/P3_week1_hand_baseline.ipynb`. Tools: `features/manual/trim_to_signing.py`, `features/manual/trim_face_to_hand.py`. All results: `results/results_table.md`.
 
@@ -14,15 +14,20 @@ The project asks whether **facial information** improves Korean Sign Language (K
 
 | Item | Result |
 |---|---|
-| Dataset | NIKL KSL corpus, `sp_10`: 2,905 clips, 8 signers, every sentence unique |
-| Split | By signer: train J, JHJ, LSH, PHS, YJ (2,299); val MK, MY (289); test SJ (317) |
+| Dataset | NIKL KSL corpus: first `sp_10` only (2,905 clips), then 8 parts `sp_3–10` (23,240 clips); 8 signers, every sentence unique |
+| Split (sp_10) | By signer: train J, JHJ, LSH, PHS, YJ (2,299); val MK, MY (289); test SJ (317) |
+| Split (8 parts, final) | Same signers, also by conversation: train up to 17,887; val 1,928; test 2,379 |
 | Model | GRU encoder → Bahdanau attention → GRU decoder, Korean characters, ≈1.7M parameters |
-| `gru_v1` (original design) | Val BLEU-4 **2.14**, chrF2 **5.30**; 104 different outputs for 289 clips |
-| Best model (`gru_v2_trim_frame`) | Val BLEU-4 **4.83**, chrF2 **8.82**; 287 different outputs for 289 clips |
+| `gru_v1` (original design, sp_10) | Val BLEU-4 **2.14**, chrF2 **5.30**; 104 different outputs for 289 clips |
+| Best setting on sp_10 (`gru_v2_trim_frame`) | Val BLEU-4 **4.80 ± 0.18**, chrF2 **8.75 ± 0.21** (3 seeds); 287 different outputs for 289 clips |
 | Main finding | `gru_v1` mostly repeated stock sentences; with the shared features the model reacts to the hands for almost every clip |
 | Decision for Weeks 3–5 | Trimmed clips (rest frames removed) + per-frame hand normalisation, for every model |
+| More data (8-part split) | Val BLEU-4 4.97 (x1, 2,299 clips) → **9.46 ± 0.12** (x8, 17,887 clips); still rising (Addendum 2) |
+| **Final hands-only model** (`gru_b8_x8_aug_do3`) | 8 parts + augmentation + dropout 0.3: val BLEU-4 **10.39**, chrF2 **17.11** (Addendum 2). Reference for the fusion models |
 
-In plain words: the first model mostly guessed a typical customer-service sentence. After fixing the input features, it produces a different sentence for almost every clip, gets short conversational sentences right, and often finds the right topic, but still cannot translate long sentences with specific content.
+Scores on the sp_10 split (val 289 clips) and the 8-part split (val 1,928 clips) are on different clips, so they show the trend but are not directly comparable.
+
+In plain words: the first model mostly guessed a typical customer-service sentence. After fixing the input features, it produces a different sentence for almost every clip, gets short conversational sentences right, and often finds the right topic, but still cannot translate long sentences with specific content. Training on 8 times more data roughly doubles BLEU-4, and adding augmentation + dropout gives the final hands-only model.
 
 ---
 
@@ -217,7 +222,7 @@ Trimmed + per-frame is slightly better on average on all three measures (+0.24 B
 - **One seed per setting:** the Week 1 plan asked for 3 seeds (mean ± std). GRU differences under ≈ 0.5 BLEU-4 should not be over-read.
 - **Checkpoint by BLEU:** at BLEU ≈ 4, BLEU jumps between epochs, so the saved checkpoint (epoch 14) is later than the lowest validation loss (epoch 9).
 - **Mixed change v1 → v2:** four feature changes were made together (Section 5.4).
-- **Only `sp_10`** of NIKL is used so far (other parts are ≈ 11 GB each).
+- **Only `sp_10`** of NIKL was used for Sections 4–6. Later, 8 parts (sp_3–10) were added on a new split (Addenda 1 and 2); sp_1 and sp_2 are still unused.
 
 ---
 
@@ -263,10 +268,93 @@ Reference on the old split (289 val clips): `gru_v2_trim_frame`, 3 seeds, BLEU-4
 
 | Item | Note |
 |---|---|
-| One seed per scale | Add seeds 1 and 2 for x4 (and x1) to report mean ± std, as for CTC. |
+| One seed per scale | Done for the 8-part split: 3 seeds at x8 (Addendum 2). |
 | Absolute scores still low | BLEU-4 7.27 is far from usable translation; chrF2 is the steadier measure at this level. |
-| Test set | Not scored yet. Score once, at the end (Week 5), on the final setting (`gru_big_x4`). |
-| More parts | Because BLEU is still rising at x4, the remaining 6 NIKL parts are the clearest next step for translation. |
+| Test set | Not scored on this split. Superseded by the 8-part split (Addendum 2): the final run is `gru_b8_x8_aug_do3`. |
+| More parts | Done: 4 more parts added (Addendum 2). |
+
+---
+
+## Addendum 2 — 8-part split (sp_3–10), fit check and final setting
+
+**Notebook:** `notebooks/week1/P3_week1_hand_baseline.ipynb`, cells C5j–C5l.
+**Questions:** (1) does translation keep improving with twice as much data? (2) is the model over- or underfitting? (3) does regularisation help, and what is the final hands-only setting?
+
+### Data and split
+
+Same pipeline and split rules as the 4-part split (Week 2 summary, Section 12), now with NIKL parts sp_3–10. Dev/test are fixed for every scale; only train grows.
+
+| Scale | Train parts | Train clips | Val clips | Test clips | Data folder |
+|---|---|---|---|---|---|
+| x1 | sp_10 | 2,299 | 1,928 | 2,379 | `nikl_data_b8_x1` |
+| x2 | + sp_9 | 4,527 | 1,928 | 2,379 | `nikl_data_b8_x2` |
+| x4 | + sp_7, sp_8, sp_9 | 8,993 | 1,928 | 2,379 | `nikl_data_b8_x4` |
+| x8 | + sp_3 … sp_9 | 17,887 | 1,928 | 2,379 | `nikl_data_b8_x8` |
+
+Shares at x8: about 80 / 9 / 11. Results on this split are **not comparable** with the 4-part or old 289 / 317 split (different val/test clips).
+
+### 1. Learning curve (setting: no augmentation, dropout 0.2, as `gru_v2_trim_frame`)
+
+| Scale | Train clips | **Val BLEU-4** ↑ | **Val chrF2** ↑ | Different outputs (of 1,928) |
+|---|---|---|---|---|
+| x1 | 2,299 | 4.97 | 9.79 | 1,864 |
+| x2 | 4,527 | 6.34 | 11.57 | 1,889 |
+| x4 | 8,993 | 7.42 | 12.98 | 1,890 |
+| **x8** | **17,887** | **9.46 ± 0.12** (3 seeds) | **15.88 ± 0.06** | 1,911 |
+
+Run folders: `runs/gru_b8_x1`, `gru_b8_x2`, `gru_b8_x4`, `gru_b8_x8` (+ `_s1`, `_s2`).
+
+- **Translation keeps improving, with no sign of levelling off:** x4 → x8 is the biggest step (+2.0 BLEU-4, +2.9 chrF2), about 17× the seed spread.
+- This confirms the 4-part finding: translation needs more data than gloss recognition, whose curve is flattening (Week 2 summary, Section 12).
+
+### 2. Over- / underfitting check (`fit_check`, train vs val loss per epoch)
+
+| Run | Train loss (end) | Best val loss | Gap | Best epoch |
+|---|---|---|---|---|
+| `gru_b8_x1` | 0.85 | 1.99 | 1.14 | 9 |
+| `gru_b8_x2` | 0.86 | 1.83 | 0.97 | 9 |
+| `gru_b8_x4` | 0.90 | 1.66 | 0.77 | 10 |
+| `gru_b8_x8` | 0.92 | 1.49 | 0.58 | 14 |
+
+Loss is per character (not comparable with CTC loss). Plot: `runs/fit_check_gru_b8.png`.
+
+- **Not underfitting:** train loss is well below val loss at every scale.
+- **Mild overfitting**, reduced by data: the gap halves (1.14 → 0.58) and the best val loss falls (1.99 → 1.49).
+- **Early stopping** keeps the best-val checkpoint, so overfitting limits the scores but does not inflate them.
+
+### 3. Regularisation at x8 (seed 42, one change at a time)
+
+A change counts only if it beats the baseline by more than 2× the seed spread (BLEU-4 ≥ 9.75).
+
+| Run | Augmentation | Dropout | Val BLEU-4 ↑ | Val chrF2 ↑ | Best epoch | Gap |
+|---|---|---|---|---|---|---|
+| `gru_b8_x8` | off | 0.2 | 9.33 | 15.93 | 20 / 21 | 0.58 |
+| `gru_b8_x8_aug` | on | 0.2 | 9.37 | 16.23 | 22 / 31 | 0.61 |
+| `gru_b8_x8_do3` | off | 0.3 | 9.49 | 16.38 | 27 / 30 | 0.47 |
+| **`gru_b8_x8_aug_do3`** | **on** | **0.3** | **10.39** | **17.11** | 43 / 45 | 0.48 |
+
+Augmentation = speed ±20%, rotation ±0.15 rad, scale ±10% (same as the CTC model).
+
+- **Neither change helps alone; together they give +0.93 BLEU-4** (about 8× the seed spread) and +1.2 chrF2. Augmentation adds variety; dropout stops the model memorising it.
+- The model learns for about twice as long (best epoch 43 vs 20) before val stops improving.
+
+### Decision
+
+**Final hands-only translation setting:** GRU + Bahdanau attention, Person 1's repaired hands (170 features), trimmed clips, `norm="frame"`, **augmentation on, dropout 0.3**, checkpoint by val BLEU-4 → run **`gru_b8_x8_aug_do3`** (val BLEU-4 10.39, chrF2 17.11).
+
+- This is the same regularisation as the CTC model (Week 2), so both tasks now use one setting.
+- The hands + face fusion models must use the same setting, so that any gain comes from the face features only.
+- The learning curve (Section 1) stays on the old setting, so its four points remain consistent.
+
+### Limitations and next steps
+
+| Item | Note |
+|---|---|
+| Final setting: one seed | Seeds 1 and 2 of `gru_b8_x8_aug_do3` (cell in C5l) would give mean ± std; the +0.93 gain is already about 8× the old seed spread. |
+| Absolute scores still low | BLEU-4 10.4 is far from usable translation; chrF2 is the steadier measure at this level. |
+| Test set | Not scored yet. Score once in Week 5 on `gru_b8_x8_aug_do3` (test signer SJ, 2,379 clips). |
+| More data | Curve still rising at x8; the 2 remaining NIKL parts (sp_1, sp_2) would likely still help. |
+| Fusion | Needs the face features (Person 2) for all 8 parts. |
 
 ---
 
@@ -278,8 +366,9 @@ Reference on the old split (289 val clips): `gru_v2_trim_frame`, 3 seeds, BLEU-4
 | Joint CTC + translation loss | Forces the encoder to recognise individual signs (Camgoz 2020); targets the "content missed" problem |
 | Checkpoint by lowest validation loss; report output variety | BLEU at this level is too noisy for selection |
 | Beam search + repeated n-gram blocking | Removes repetition loops without retraining |
-| 2 more seeds for the final hand-only setting | Mean ± std, as planned |
+| Seeds 1 and 2 of `gru_b8_x8_aug_do3` | Mean ± std for the final setting, as planned (cell in C5l) |
 | Fusion: trimmed hand + Person 2's face features, cut with `trim_face_to_hand.py` | Same frames for both streams; face extraction not repeated |
+| Fusion on the 8-part split, same setting (augmentation + dropout 0.3) | Any gain then comes from the face only; needs face features for sp_3–10 |
 | Face statistics from training signers only | Avoid val/test information leaking into normalisation |
 | Test the face on question vs statement | Questions are often marked on the face (e.g. `EBf`), a sentence type the hand-only model confuses |
 
@@ -293,8 +382,8 @@ Reference on the old split (289 val clips): `gru_v2_trim_frame`, 3 seeds, BLEU-4
 - [x] Normalisation / sampling ablations (Section 6).
 - [ ] Confirm non-manual code meanings (`EBf`, `Hno`, `Tbt`) and `hand_pos` in the NIKL guide.
 - [ ] Check whether non-manual timings are snapped to gloss boundaries (5 of 8 spans in 3 sample clips were).
-- [ ] 3 seeds for the final configuration.
-- [ ] Download further NIKL parts on AWS (not the laptop).
+- [x] 3 seeds for the 8-part x8 setting (BLEU-4 9.46 ± 0.12). Seeds for the final setting (`gru_b8_x8_aug_do3`) still to run.
+- [x] Further NIKL parts: sp_3–9 processed on the laptop (GTX 1650) by reading straight from the ZIPs; no AWS needed.
 
 ---
 
