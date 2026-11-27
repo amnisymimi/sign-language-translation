@@ -1,0 +1,22 @@
+{
+  "config": {
+    "hidden": 256,
+    "lstm_layers": 2,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "batch_size": 16,
+    "epochs": 50,
+    "patience": 10,
+    "max_frames": 400,
+    "use_velocity": true,
+    "augment": true,
+    "norm": "frame",
+    "seed": 42
+  },
+  "split_dir": "D:\\project DL\\DATASET\\ctc_splits_big_x4",
+  "limit": null,
+  "device": "cuda",
+  "parameters": 2515341,
+  "vocab_size": 3725,
+  "torch_version": "2.11.0+cu128"
+}
