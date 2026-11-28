@@ -2,7 +2,7 @@
 
 **Issue:** #9 [Week 3][Person 3] Translation Decoder
 
-**Status:** Done. Decoder implemented and checked on dummy encoder outputs (12/12 checks, dummy end-to-end BLEU-4 96.4). Trained on the **b8 split** with a 2 × 2 ablation on how to use the gloss annotations, 3 seeds of the chosen setting, and a decoding sweep. All numbers are on **dev** (1,928 clips); test is untouched until Week 5.
+**Status:** Done. Decoder implemented and checked on dummy encoder outputs (13/13 checks, dummy end-to-end BLEU-4 96.4). Trained on the **b8 split** with a 2 × 2 ablation on how to use the gloss annotations, 3 seeds of the chosen setting, a decoding sweep, a fit check, and one extra experiment with hand-trajectory features. All numbers are on **dev** (1,928 clips); test is untouched until Week 5.
 
 **Headline:** hands only, dev **BLEU-4 16.51 / chrF2 24.06** (beam 5), against **10.39 / 17.11** for the GRU baseline on the same dev set (+6.1 BLEU-4, +59% relative). Greedy over 3 seeds: BLEU-4 **15.38 ± 0.19**, chrF2 **22.95 ± 0.18**.
 
@@ -11,11 +11,12 @@
 | File | Contents |
 |---|---|
 | `models/decoder/translation_decoder.py` | Tokenizer, masks, `TranslationDecoder`, loss, greedy + beam search, `SignTranslationModel` (encoder + optional CTC head + decoder) |
-| `models/decoder/test_translation_decoder.py` | 12 checks on dummy encoder outputs (`python models/decoder/test_translation_decoder.py`) |
+| `models/decoder/test_translation_decoder.py` | 13 checks on dummy encoder outputs (`python models/decoder/test_translation_decoder.py`) |
 | `models/encoders/hand_encoder.py` | Week 2 `HandEncoder`, unchanged, importable (also for Week 4) |
-| `features/manual/hand_features.py` | Week 2 hand features, unchanged, importable |
+| `features/manual/hand_features.py` | Week 2 hand features (`norm="frame"`, unchanged), importable; plus the new `norm="frame_traj"` option (Section 5.3) |
 | `training/train_translation.py` | Data, training, evaluation (BLEU-4, chrF2, gloss WER, output variety), decoding sweep, dummy data |
 | `notebooks/week3/P3_week3_translation_decoder.ipynb` | Everything, in order: A checks → B dummy end-to-end → C real data |
+| `notebooks/week3/P3_week3_colab.ipynb` | Same training on Google Colab (NPZs from Drive) |
 
 ---
 
@@ -35,7 +36,7 @@ flowchart LR
 |---|---|
 | Output unit | Korean characters (NFC), 1,006 tokens at x8 (1,002 characters + 4 special) |
 | Decoder | Transformer, 3 layers, d_model 256, 4 heads, FF 1024, pre-LayerNorm, dropout 0.3, tied input/output embeddings |
-| Encoder | Week 2 `HandEncoder` (256-d, 4× shorter), weights initialised from `ctc_b8_x8/best.pt` |
+| Encoder | Week 2 `HandEncoder` (my Week 2 CTC encoder, 256-d, 4× shorter), weights initialised from `ctc_b8_x8/best.pt` (epoch 29) |
 | Loss | character cross-entropy with label smoothing 0.1 (no CTC loss) |
 | Inference | beam 5, length penalty α = 1.0 (chosen on dev) |
 | Checkpoint | lowest dev cross-entropy (Week 2 rule) |
@@ -50,6 +51,9 @@ flowchart LR
 3. **Gloss knowledge helps as a starting point.** Initialising the encoder from the CTC model and then training on translation only gave the best dev loss (1.253 ± 0.004 over 3 seeds vs 1.268 from scratch). That's about 4 standard deviations, although BLEU is the same within noise.
 4. **Beam search adds about +0.9 BLEU-4 / +0.9 chrF2** for free.
 5. **No overfitting in the classic sense** (dev loss never rose), but a clear train–dev gap (train BLEU-4 27 vs dev 16). Part of that gap comes from dev being an unseen signer.
+6. **Signer-independent hand trajectory** (wrist movement + hand-to-hand position) is slightly better on every metric but within seed noise after one run. Unlike raw hand location in Week 2, it does **not** hurt.
+
+---
 
 ## 1.1 Background: how the model works
 
@@ -115,8 +119,8 @@ Masks tell attention which positions to **ignore**.
 - **BLEU-4:** how many 1- to 4-word sequences (Korean morphemes, `ko-mecab`) of the output also appear in the reference. 0–100, higher is better.
 - **chrF2:** the same idea on character sequences, which is more forgiving of Korean spelling and spacing variants. 0–100, higher is better.
 - **Gloss WER:** word error rate of the CTC gloss output (lower is better). Only for runs with a CTC head.
-- **Dev vs test:** all choices (model, decoding) are made on dev (1,928 clips, unseen signer). Test (2,379 clips, another unseen signer) is scored once, in Week 5.
-  
+- **Dev vs test:** all choices (model, decoding) are made on dev (1,928 clips, unseen signers). Test (2,379 clips, another unseen signer) is scored once, in Week 5.
+
 ---
 
 ## 2. What each Week 3 task meant, and how it was done
@@ -216,7 +220,7 @@ From x1 to x8 the character view improves (dev sentences with an unseen characte
 
 ## 4. Checks
 
-### 4.1 Dummy encoder outputs (`test_translation_decoder.py`): **12/12 passed**
+### 4.1 Dummy encoder outputs (`test_translation_decoder.py`): **13/13 passed**
 
 Each sentence gets its own random "video" pattern; clips have different lengths; padded frames are filled with large noise so any leak through the mask shows up.
 
@@ -234,6 +238,7 @@ Each sentence gets its own random "video" pattern; clips have different lengths;
 | overfit | decoder memorises 8 sentences from 8 dummy videos, greedy **and** beam (250 steps) |
 | hand encoder | real `HandEncoder` → decoder + CTC; gradients reach the encoder; generation runs |
 | fusion-style memory | (B, T, 128) with Person 2's validity mask decodes |
+| widened CTC init (added with Section 5.3) | `frame_traj` features (176) = the 170 `frame` features + 6; a 176-input encoder started from a 170-input CTC checkpoint copies the old weights, starts the 6 new ones at 0, and gives exactly the old outputs |
 
 **Bug found by the overfit check:** beam search first stopped too early. It collected *every* hypothesis ending in `<eos>`, including very unlikely ones, and stopped once it had K of them, before the correct ending was reached (`회원 가입 하시겠어요` without the `?`). Fixed: only an `<eos>` ranked among the K best candidates finishes a hypothesis, and the search stops only when no open hypothesis scores better.
 
@@ -296,6 +301,34 @@ The seed standard deviation of the chosen setting is 0.0037 dev CE (Section 8). 
 
 **Conclusion:** the best way to use the gloss annotations is to **pretrain the encoder on them, then train only on translation**.
 
+### 5.3 Extra experiment: signer-independent hand trajectory (`norm="frame_traj"`)
+
+**Problem.** `norm="frame"` centres each hand on its wrist and scales it to the same size in every frame. The model therefore sees handshape and finger movement, but **not** where the hands are, how the whole hand moves through space, or where the hands are relative to each other. The velocity features don't recover this either, because they are computed after normalisation. A test with a hand sliding 8 px per frame gave frame-feature velocity ≈ 0.0000008. In Week 2, adding raw location made gloss WER worse (68.60 → 73.72–75.85), because with only 5 training signers the model couldn't separate "where this signer holds their hands" from "where this sign is made". b8 x8 still has the same 5 training signers (YJ 7,649 · J 7,357 · PHS 1,465 · JHJ 1,389 · LSH 27 clips).
+
+**Idea.** Add the missing information in a form that doesn't depend on the signer: 6 values per frame (170 → 176), in units of the clip's median hand size (wrist → middle-finger base):
+
+| Values | Captures | Why signer-independent |
+|---|---|---|
+| wrist velocity, x and y, per hand (4) | whole-hand movement: forward, left–right, directional verbs (e.g. 말해주다) | a velocity doesn't depend on where the signer stands; hand-size units cancel body and camera size |
+| hand-1 wrist − hand-0 wrist (2) | hands touching, above, apart (two-handed signs) | relative position, same units |
+
+Checked (NumPy): first 170 values identical to `frame`; shifting the signer or scaling them 1.5× gives identical values; 0 when a hand is missing; rotation/zoom augmentation turns the vectors consistently. On 200 real dev clips: usable in 92–94% of frames, velocities ≈ 0.06–0.16 hand sizes per frame (95th percentile 0.2–0.55), wrists ≈ 2.5–3 hand sizes apart, 0% clipped.
+
+**Fair comparison.** Same setting as the chosen run (`ctc_b8_x8` start, translation only, 60 epochs, seed 42). The 6 new input weights start at 0, so training begins exactly from the CTC encoder.
+
+| | Dev CE ↓ | BLEU-4 ↑ | chrF2 ↑ |
+|---|---|---|---|
+| Shape only, 3 seeds | 1.2530 ± 0.0037 | 15.38 ± 0.19 | 22.95 ± 0.18 |
+| Shape only, same seed (42) | 1.2524 | 15.60 | 23.14 |
+| **Shape + trajectory (`w3_hand_traj`)** | **1.2485** | **15.62** | **23.25** |
+| Difference from the 3-seed mean | −0.0045 (1.2 SD) | +0.24 (1.3 SD) | +0.30 (1.7 SD) |
+
+**Result: no clear effect yet, slight positive trend.** All three metrics improve, but each by only 1.2–1.7 seed standard deviations, which one run can't separate from noise. Epoch by epoch the trajectory run is mostly slightly ahead (dev CE at epoch 30: 1.307 vs 1.324). Cost: +1,536 parameters, ≈ 164 vs 158 s/epoch.
+
+**What it does show:** location-type information in a signer-independent form does **not** hurt, unlike raw location in Week 2. So the Week 2 problem was signer-specific position, not location information as such.
+
+**Decision:** the reference stays `norm="frame"`, which has 3 seeds, the decoding sweep and the fit check, and keeps Week 4 a clean comparison. `norm="frame_traj"` needs 2 more seeds to confirm a gain (3-seed mean ≈ 1.248 or lower). Body-relative location (hand vs face) is left to the Week 4 fusion.
+
 ---
 
 ## 6. Fit check: training clips vs dev
@@ -320,27 +353,6 @@ Same checkpoint, 1,928 random training clips (same size as dev), no augmentation
 ---
 
 ## 7. Decoding (chosen run, dev)
-
-| Decoding | BLEU-4 | chrF2 | Loops | Length ratio |
-|---|---|---|---|---|
-| greedy | 15.60 | 23.14 | 3 | 0.91 |
-| greedy + block repeated 4-grams | 15.46 | 23.02 | 0 | 0.91 |
-| beam 3, α 0.6 | 16.27 | 23.92 | 2 | 0.88 |
-| beam 3, α 0.6 + blocking | 16.22 | 23.94 | 0 | 0.88 |
-| beam 3, α 1.0 | 16.50 | 24.06 | 2 | 0.89 |
-| beam 3, α 1.0 + blocking | 16.39 | 24.05 | 0 | 0.89 |
-| beam 5, α 0.6 | 16.27 | 23.90 | 0 | 0.87 |
-| beam 5, α 0.6 + blocking | 16.24 | 23.93 | 0 | 0.86 |
-| **beam 5, α 1.0** | **16.51** | **24.06** | **0** | 0.89 |
-| beam 5, α 1.0 + blocking | 16.43 | 24.07 | 0 | 0.89 |
-
-**Chosen for Week 5 test: beam 5, α = 1.0, no blocking.**
-
-- **Beam search: +0.9 BLEU-4 and +0.9 chrF2** over greedy, with no retraining.
-- **α = 1.0 beats 0.6** in every case. Beam search makes sentences shorter (length ratio 0.91 → 0.87), and the stronger length penalty partly corrects that (0.89).
-- **Blocking is not needed with beam 5**: beam 5 already has 0 loops, and blocking costs about 0.1 BLEU-4.
-- Beam 3 and beam 5 differ by only 0.01 BLEU-4 at α = 1.0. Beam 5 is chosen by the dev rule; beam 3 is a faster equal alternative.
-- Remaining output problem: sentences are about 11% shorter than the references.
 
 ### 7.1 Decoding terms
 
@@ -367,15 +379,36 @@ score = log P(sentence) / ((5 + length) / 6)^α
 - α = 0.6: weak correction;
 - α = 1.0: stronger correction (favours longer sentences more).
 
-In the sweep, beam search shortened the outputs (length ratio 0.91 greedy → 0.87 with α = 0.6); α = 1.0 partly corrected this (0.89) and gave the best BLEU-4.
+**Repetition loops and n-gram blocking.** A known failure of character-level decoders: the model gets stuck repeating a phrase, e.g. `기사님이 방문하셔서 전화번호 전화번호 전화번호 전화번호 …` (a real output of `w3_hand_ctcinit`). An output counts as a **loop** when a unit of 2 or more characters is repeated 3 or more times in a row.
 
-**Repetition loops and n-gram blocking.** A known failure of character-level decoders: the model gets stuck repeating a phrase, e.g. `기사님이 방문하셔서 전화번호 전화번호 전화번호 전화번호 …`. We count an output as a **loop** when a unit of 2 or more characters is repeated 3 or more times in a row.
-
-**N-gram blocking** prevents this during generation: an **n-gram** is a sequence of n consecutive characters (including spaces), and blocking forbids any character that would create an n-gram already present in the output. With **4-gram blocking**, once `전화번호` has been written, it cannot be written again in the same sentence.
+**N-gram blocking** prevents this during generation. An **n-gram** is a sequence of n consecutive characters (including spaces), and blocking forbids any character that would create an n-gram already present in the output. With **4-gram blocking**, once `전화번호` has been written, it cannot be written again in the same sentence.
 
 **Why 4 characters, not 2 or 3:** Korean legitimately repeats short pieces within one sentence, such as endings (`…습니다 … 습니다`) or particles. Blocking 2–3 characters would forbid correct sentences; 4 characters blocks real loops while rarely blocking normal Korean.
 
 **Settings tested** (all on dev): greedy vs beam 3 / beam 5, α = 0.6 / 1.0, and blocking off / on (`ng0` / `ng4`). The chosen setting is used once on test in Week 5.
+
+### 7.2 Results
+
+| Decoding | BLEU-4 | chrF2 | Loops | Length ratio |
+|---|---|---|---|---|
+| greedy | 15.60 | 23.14 | 3 | 0.91 |
+| greedy + block repeated 4-grams | 15.46 | 23.02 | 0 | 0.91 |
+| beam 3, α 0.6 | 16.27 | 23.92 | 2 | 0.88 |
+| beam 3, α 0.6 + blocking | 16.22 | 23.94 | 0 | 0.88 |
+| beam 3, α 1.0 | 16.50 | 24.06 | 2 | 0.89 |
+| beam 3, α 1.0 + blocking | 16.39 | 24.05 | 0 | 0.89 |
+| beam 5, α 0.6 | 16.27 | 23.90 | 0 | 0.87 |
+| beam 5, α 0.6 + blocking | 16.24 | 23.93 | 0 | 0.86 |
+| **beam 5, α 1.0** | **16.51** | **24.06** | **0** | 0.89 |
+| beam 5, α 1.0 + blocking | 16.43 | 24.07 | 0 | 0.89 |
+
+**Chosen for Week 5 test: beam 5, α = 1.0, no blocking.**
+
+- **Beam search: +0.9 BLEU-4 and +0.9 chrF2** over greedy, with no retraining.
+- **α = 1.0 beats 0.6** in every case. Beam search makes sentences shorter (length ratio 0.91 → 0.87), and the stronger length penalty partly corrects that (0.89).
+- **Blocking is not needed with beam 5**: beam 5 already has 0 loops, and blocking costs about 0.1 BLEU-4.
+- Beam 3 and beam 5 differ by only 0.01 BLEU-4 at α = 1.0. Beam 5 is chosen by the dev rule; beam 3 is a faster equal alternative.
+- Remaining output problem: sentences are about 11% shorter than the references.
 
 ---
 
@@ -408,9 +441,11 @@ The output is fluent, in the right customer-service register, and often has the 
 
 | Item | Note |
 |---|---|
-| Hands only, shape only | No face (Week 4). No hand location either: `norm="frame"` centres each hand on its wrist and scales it to the same size in every frame, so the model sees handshape and finger movement, but not where the hands are, how they move through space, or where they are relative to each other (velocity is computed after normalisation). Chosen in Week 2 because keeping location hurt gloss WER with only 5 training signers (68.60 vs 75.85). The fit check suggests this missing information limits even training-set accuracy. || Seeds | Only the chosen setting has 3 seeds; the other three runs have one each. |
+| Hands only, shape only | No face (Week 4). No hand location either: `norm="frame"` centres each hand on its wrist and scales it to the same size in every frame, so the model sees handshape and finger movement, but not where the hands are, how they move through space, or where they are relative to each other (velocity is computed after normalisation). Chosen in Week 2 because keeping raw location hurt gloss WER with only 5 training signers (68.60 vs 75.85). A signer-independent trajectory version doesn't hurt (Section 5.3). The fit check suggests this missing information limits even training-set accuracy. |
+| Seeds | Only the chosen setting has 3 seeds; the other runs (including `w3_hand_traj`) have one each. |
 | 60-epoch budget | The gloss-loss runs and the chosen run were still improving slightly at epoch 60; all runs used the same budget. |
 | Model size | 5.0M parameters (6.4M with CTC head) vs 1.9M for the GRU. The comparison with the GRU changes both encoder and decoder, so it shows the combined effect. |
+| CTC checkpoint | All pretrained runs loaded `ctc_b8_x8/best.pt` from a backup folder; its SHA-256 (`10BE75D5…570E44`) is identical to the repository copy. |
 | Test set | Not scored. Week 5, once, with the chosen model and decoding. |
 | One test signer | SJ only (2,379 clips): more precise with 8 parts, not more general. |
 
