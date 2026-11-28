@@ -1,0 +1,22 @@
+{
+  "loss": 1.2524108450399367,
+  "perplexity": 3.498767784864648,
+  "bleu4": 16.266829346629752,
+  "chrf": 23.9159091124285,
+  "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:ko-mecab-0.996-KO|smooth:exp|version:2.6.0",
+  "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0",
+  "sacrebleu_version": "2.6.0",
+  "different_outputs": 1884,
+  "most_common_count": 11,
+  "most_common": "안녕하세요 무엇을 도와드릴까요?",
+  "repetition_loops": 2,
+  "empty_outputs": 0,
+  "length_ratio": 0.881792932061543,
+  "hit_max_len": 0,
+  "split": "dev",
+  "clips": 1928,
+  "checkpoint_epoch": 60,
+  "beam": 3,
+  "length_penalty": 0.6,
+  "no_repeat_ngram": 0
+}
