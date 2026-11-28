@@ -6,7 +6,7 @@ There are two tasks with different metrics, so they are kept in **separate table
 
 | Task | Output | Metric | Notebook |
 |---|---|---|---|
-| **A. Translation** | Korean sentence | BLEU-4, chrF2 (higher is better) | `notebooks/week1/P3_week1_hand_baseline.ipynb` |
+| **A. Translation** | Korean sentence | BLEU-4, chrF2 (higher is better) | GRU: `notebooks/week1/P3_week1_hand_baseline.ipynb` · Week 3 decoder: `notebooks/week3/P3_week3_translation_decoder.ipynb` |
 | **B. Gloss recognition** | Gloss sequence (e.g. `지금/부터/2시간/안(안쪽)에/해결/꼭`) | WER (lower is better) | `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb` |
 
 ---
@@ -15,7 +15,8 @@ There are two tasks with different metrics, so they are kept in **separate table
 
 | Task | Final model | Split | Val/dev score | Test | Run folder |
 |---|---|---|---|---|---|
-| **A. Translation** | GRU + Bahdanau attention | b8 x8 | BLEU-4 **10.39**, chrF2 **17.11** (seed 42) | — (Week 5) | `results/gru/b8/gru_b8_x8_aug_do3` |
+| **A. Translation** | **Week 3:** CTC `HandEncoder` (initialised from `ctc_b8_x8`) + Transformer decoder, translation loss only | b8 x8 | BLEU-4 **16.51**, chrF2 **24.06** (beam 5); greedy **15.38 ± 0.19** / **22.95 ± 0.18** (3 seeds) | — (Week 5) | `results/translation/b8/w3_hand_ctcinit_noctc` |
+| *(earlier A reference)* | GRU + Bahdanau attention | b8 x8 | BLEU-4 10.39, chrF2 17.11 (seed 42) | — | `results/gru/b8/gru_b8_x8_aug_do3` |
 | **B. Gloss recognition** | BiLSTM + CTC | b8 x8 | WER **47.91 ± 0.79** (3 seeds) | — (Week 5) | `results/ctc/b8/ctc_b8_x8` |
 
 **Shared setting (the hand + face models must use the same one):**
@@ -25,9 +26,10 @@ There are two tasks with different metrics, so they are kept in **separate table
 | Data | b8 split, x8: 17,887 train clips (NIKL sp_3–10) |
 | Input | Person 1's repaired hands, trimmed to the signing part, `norm="frame"` + velocity → 170 values per frame |
 | Regularisation | **Augmentation on** (speed ±20%, rotation ±0.15 rad, scale ±10%) + **dropout 0.3** |
-| Stopping | Early stopping on val/dev loss; checkpoint by val BLEU-4 (A) / dev WER (B) |
+| Stopping | Early stopping on val/dev loss; checkpoint by val BLEU-4 (GRU) / **lowest val cross-entropy (Week 3 decoder)** / dev WER (B) |
+| Week 3 decoding | Beam 5, length penalty α = 1.0, no n-gram blocking (chosen on val) |
 
-Both final runs include `best.pt`. The test set is scored **once**, in Week 5, on these two models only.
+The final runs include `best.pt`. The test set is scored **once**, in Week 5, on the final models only.
 
 **Folder layout (`results/`):**
 
@@ -38,12 +40,16 @@ results/
 ├── ctc/
 │   ├── big/    ctc_big_x1, x2, x4            (4-part split)
 │   └── b8/     ctc_b8_x1, x2, x4, x8         (8-part split; final: ctc_b8_x8 + best.pt)
-└── gru/
-    ├── big/    gru_big_x1, x2, x4
-    └── b8/     gru_b8_x1, x2, x4, x8, x8_aug_do3   (final: gru_b8_x8_aug_do3 + best.pt)
+├── gru/
+│   ├── big/    gru_big_x1, x2, x4
+│   └── b8/     gru_b8_x1, x2, x4, x8, x8_aug_do3   (final GRU: gru_b8_x8_aug_do3 + best.pt)
+└── translation/
+    └── b8/     Week 3 decoder: w3_hand_noctc, w3_hand_v1, w3_hand_ctcinit,
+                w3_hand_ctcinit_noctc (+ _s1, _s2), w3_hand_traj
+                (final: w3_hand_ctcinit_noctc + best.pt)
 ```
 
-Each run folder has `config.json`, `history.json` and the best val/dev predictions; GRU runs also have `tokenizer.json` and `split_audit.json`, CTC runs `vocab.json`. Runs marked *(local)* below (extra seeds and ablations, old-split runs) are kept on the laptop and are not in the repository.
+Each run folder has `config.json`, `history.json` and the best val/dev predictions; GRU runs also have `tokenizer.json` and `split_audit.json`, CTC runs `vocab.json`, Week 3 runs `tokenizer.json` and `gloss_vocab.json` (the chosen Week 3 run also has the decoding sweep, `decode_sweep_dev.json`). Runs marked *(local)* below (extra seeds and ablations, old-split runs) are kept on the laptop and are not in the repository.
 
 ---
 
@@ -69,9 +75,46 @@ Each run folder has `config.json`, `history.json` and the best val/dev predictio
 
 ## A. Translation (hands → Korean sentence)
 
-### A1. b8 split (val 1,928, test 2,379) — final
+### A1. Week 3: Transformer decoder on the CTC `HandEncoder` (b8, val 1,928) — final
 
-x1–x8 use the old setting (no augmentation, dropout 0.2) so the learning curve is consistent; the regularisation runs are at x8. **Final model in bold.**
+All runs: Week 2 `HandEncoder` (frame MLP → temporal conv → BiLSTM, 256) + Transformer decoder (3 layers, d_model 256, 4 heads, FF 1024, pre-LN, tied embeddings), Korean characters (1,006 tokens), label smoothing 0.1, dropout 0.3, augmentation on, 60 epochs, AdamW 5e-4 with 1-epoch warm-up, checkpoint = lowest val cross-entropy, seed 42. Scores with **greedy** decoding. Details and reasons: `docs/week3/week3_summary.md`.
+
+**2 × 2: how to use the gloss annotations** (encoder start × training loss). **Final model in bold.**
+
+| Run | Encoder start | Loss | Val BLEU-4 ↑ | Val chrF2 ↑ | Test BLEU-4 | Test chrF2 | Checkpoint epoch / run | Lowest val CE ↓ | Val gloss WER | Params |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `w3_hand_noctc` | random | translation | 15.42 | 22.98 | — | — | 55 / 60 | 1.268 | – | 5,043,694 |
+| `w3_hand_v1` | random | translation + CTC | 13.23 | 20.51 | — | — | 60 / 60 | 1.285 | 45.6 | 6,371,099 |
+| **`w3_hand_ctcinit_noctc`** | **`ctc_b8_x8`** | **translation** | **15.60** | **23.14** | **— (Week 5)** | **— (Week 5)** | 60 / 60 | **1.252** | – | 5,043,694 |
+| ↳ **3 seeds (42, 1, 2; `_s1`, `_s2`)** | | | **15.38 ± 0.19** (15.60 / 15.29 / 15.25) | **22.95 ± 0.18** | | | | **1.253 ± 0.004** | | |
+| `w3_hand_ctcinit` | `ctc_b8_x8` | translation + CTC | 12.17 | 19.26 | — | — | 60 / 60 | 1.315 | 48.5 | 6,371,099 |
+| `w3_hand_traj` (`norm="frame_traj"`, 176 inputs) | `ctc_b8_x8` | translation | 15.62 | 23.25 | — | — | 60 / 60 | 1.249 | – | 5,045,230 |
+
+- **+5.0 BLEU-4 / +5.8 chrF2 over the GRU** with greedy decoding (seed means), **+6.1 / +7.0 with beam 5**. Both encoder and decoder differ from the GRU, so this is their combined effect.
+- **The gloss (CTC) loss hurts translation:** +0.017 val CE from scratch, +0.062 with the pretrained encoder (4.6 and 16.5 seed SDs). It also slows learning. But learning to translate *improves* gloss recognition: WER 45.6 vs 47.91 ± 0.79 for the CTC-only model.
+- **Pretraining the encoder on glosses helps only without the CTC loss:** −0.015 val CE (3.9 seed SDs); BLEU-4 equal within noise. Best use of the glosses: pretrain, then translation only.
+- **Trajectory features** (wrist velocity + hand-to-hand position in hand-size units, signer-independent): slightly better on every metric (1.2–1.7 seed SDs), **no clear effect from one run**. Unlike raw location in B3 (Week 2), they don't hurt. The reference stays `norm="frame"`.
+- **Fit check** (1,928 train clips vs val, chosen run): train CE 0.714 vs val 1.252, train BLEU-4 26.87 vs val 15.60. No rising val loss in any run (no classic overfitting); part of the gap is the unseen val signers. Even on training clips BLEU-4 stays ≈ 27, which points to missing information (no face, no hand location). The CTC-loss runs fit **both** train and val worse (train BLEU-4 ≈ 20).
+- Output variety ≈ 1,890 different outputs for 1,928 clips; repetition loops 3–17 (greedy).
+- Time on GTX 1650: ≈ 155–185 s/epoch, ≈ 2.6–3 h per run.
+
+**Decoding (chosen run, val):**
+
+| Decoding | Val BLEU-4 ↑ | Val chrF2 ↑ | Loops | Length ratio |
+|---|---|---|---|---|
+| greedy | 15.60 | 23.14 | 3 | 0.91 |
+| greedy + 4-gram blocking | 15.46 | 23.02 | 0 | 0.91 |
+| beam 3, α 0.6 | 16.27 | 23.92 | 2 | 0.88 |
+| beam 3, α 1.0 | 16.50 | 24.06 | 2 | 0.89 |
+| beam 5, α 0.6 | 16.27 | 23.90 | 0 | 0.87 |
+| **beam 5, α 1.0 (chosen)** | **16.51** | **24.06** | **0** | 0.89 |
+| beam 5, α 1.0 + 4-gram blocking | 16.43 | 24.07 | 0 | 0.89 |
+
+Beam search: +0.9 BLEU-4 / +0.9 chrF2 without retraining. α = 1.0 beats 0.6 in every case (beam search otherwise shortens the outputs). Beam 5 has no loops, so blocking isn't needed.
+
+### A2. b8 split (val 1,928, test 2,379) — GRU baseline
+
+x1–x8 use the old setting (no augmentation, dropout 0.2) so the learning curve is consistent; the regularisation runs are at x8. **Final GRU in bold** (the final translation model is now the Week 3 decoder, A1).
 
 | Run | Train clips | Aug | Dropout | Val BLEU-4 ↑ | Val chrF2 ↑ | Test BLEU-4 | Test chrF2 | Checkpoint epoch / run | Lowest val loss | Params |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -90,7 +133,7 @@ x1–x8 use the old setting (no augmentation, dropout 0.2) so the learning curve
 - Output variety at x8: 1,911 different outputs for 1,928 clips.
 - Plot: `plots/learning_curve_gru_b8.png`. The final setting has 1 seed; seeds 1 and 2 are planned (cell C5l).
 
-### A2. Big split (val 1,004, test 1,216) — earlier step
+### A3. Big split (val 1,004, test 1,216) — earlier step
 
 Setting `gru_v2_trim_frame` (no augmentation, dropout 0.2), seed 42.
 
@@ -102,7 +145,7 @@ Setting `gru_v2_trim_frame` (no augmentation, dropout 0.2), seed 42.
 
 Same trend as b8 (+56% BLEU-4 from x1 to x4). Plot: `plots/learning_curve_gru.png`.
 
-### A3. Old split (val 289, test 317) — Weeks 1–2 *(local)*
+### A4. Old split (val 289, test 317) — Weeks 1–2 *(local)*
 
 | Run | Input | Val BLEU-4 ↑ | Val chrF2 ↑ | Test BLEU-4 | Test chrF2 | Different outputs (of 289) |
 |---|---|---|---|---|---|---|
@@ -119,29 +162,30 @@ Same trend as b8 (+56% BLEU-4 from x1 to x4). Plot: `plots/learning_curve_gru.pn
 
 † `gru_v1` was scored on test once, early. It was **not** used to choose any setting.
 
-### A4. Planned rows (Weeks 3–5, b8 split, shared setting)
+### A5. Planned rows (Weeks 3–5, b8 split, shared setting)
 
 | Model | Input | Val BLEU-4 | Val chrF2 | Test BLEU-4 | Test chrF2 | Run folder | Issue |
 |---|---|---|---|---|---|---|---|
-| Hands-only reference | Hands | 10.39 | 17.11 | — | — | `gru_b8_x8_aug_do3` | #6 |
-| Week 3 decoder on CTC `HandEncoder`, hands only | Hands | | | — | — | `w3_hand_v1` | #9 |
+| GRU hands-only baseline | Hands | 10.39 | 17.11 | — | — | `gru_b8_x8_aug_do3` | #6 |
+| **Week 3 decoder on CTC `HandEncoder`, hands only (reference for fusion)** | Hands | **15.38 ± 0.19** (greedy) · 16.51 (beam 5) | **22.95 ± 0.18** (greedy) · 24.06 (beam 5) | — | — | `w3_hand_ctcinit_noctc` | #9 |
 | Early fusion | Hands + face | | | — | — | `fusion_early_v1` | #12 |
 | Cross-attention fusion | Hands + face | | | — | — | `fusion_xattn_v1` | #12 |
 | Cross-attention, shifted face | Hands + face (time-shifted) | | | — | — | `fusion_xattn_shift` | #15 |
 
-Fusion rows are compared with the hands-only row of the **same model and setting**, so the face stream is the only difference. This needs Person 2's face features for all 8 parts (sp_3–10), cut to the trimmed frames with `trim_face_to_hand.py`.
+Fusion rows are compared with the hands-only row of the **same model and setting**, so the face stream is the only difference: hand encoder initialised from `ctc_b8_x8`, translation loss only, the Week 3 decoder unchanged (`memory_dim` = fusion width), 60 epochs, beam 5, α = 1.0. The fusion module must be trained together with the decoder. This needs Person 2's face features for all 8 parts (sp_3–10), cut to the trimmed frames with `trim_face_to_hand.py`.
 
 ### How Task A is scored
 
 | Item | Setting |
 |---|---|
-| Output units | Korean characters (NFC); vocabulary from train only (746 at x1 → ≈ 1,000 at x8) |
-| Decoding | Greedy, max 160 characters |
+| Output units | Korean characters (NFC); vocabulary from train only (746 at x1 → 1,006 at x8; Week 3 uses exactly the same vocabulary) |
+| Decoding | GRU: greedy, max 160 characters · Week 3: greedy during training, final **beam 5, α = 1.0**, max 120 characters |
 | BLEU-4 | sacreBLEU corpus BLEU, `tokenize=ko-mecab`, exponential smoothing |
 | chrF2 | sacreBLEU chrF, character order 6, β = 2 |
-| Checkpoint | Highest val BLEU-4 (ties: chrF2, then lower val loss) |
-| LR / early stopping | Val loss: LR halved after 2 epochs without gain; stop after 7 |
-| Training | GRU hidden 256, Adam 1e-3, batch 16, max 50 epochs |
+| Checkpoint | GRU: highest val BLEU-4 (ties: chrF2, then lower val loss) · Week 3: **lowest val cross-entropy** (val BLEU-4 moves ±0.5 between epochs) |
+| LR / early stopping | Val loss. GRU: LR halved after 2 epochs without gain, stop after 7 · Week 3: halved after 3, stop after 8 |
+| Training | GRU: hidden 256, Adam 1e-3, batch 16, max 50 epochs · Week 3: AdamW 5e-4 + 1-epoch warm-up, batch 16, max 60 epochs, label smoothing 0.1, gradient clip 1.0 |
+| Val loss | Plain cross-entropy per character (no label smoothing), comparable between GRU and Week 3 |
 
 sacreBLEU signatures are saved in each run's `history.json`.
 
@@ -230,6 +274,10 @@ Plots: `plots/learning_curve_ctc.png`, `plots/learning_curve_ctc_seeds.png`.
 | New parts sp_3–9: extraction + repair + trimming | A, B | 2,905 / 2,905 clips per part, 0 failures; 0 duplicate IDs across parts |
 | b8 split: every NPZ path exists | A, B | `missing: 0` for every split file |
 | b8 split: leakage (`split_audit.json`) | A, B | No signer, conversation slot or Korean sentence shared between train, val and test |
+| Week 3 decoder on dummy encoder outputs (`models/decoder/test_translation_decoder.py`) | A | 13/13 checks: masks (padding noise ×100 changes nothing), causality, loss padding, generation, beam = greedy at beam 1, n-gram blocking, overfit 8 sentences (greedy and beam), real `HandEncoder`, fusion-format memory, widened CTC init |
+| Week 3 dummy end-to-end (synthetic hands, unseen dummy signer) | A | Val BLEU-4 96.40, chrF2 95.43, gloss WER 0.7 |
+| Week 3 bug found by the checks | A | Beam search stopped too early (dropped the final `?`); fixed before real training |
+| Trajectory features on 200 val clips | A | Values usable in 92–94% of frames, velocities ≈ 0.06–0.16 hand sizes/frame, 0% clipped |
 
 ---
 
@@ -237,8 +285,8 @@ Plots: `plots/learning_curve_ctc.png`, `plots/learning_curve_ctc_seeds.png`.
 
 - **Test not scored yet** for the final models; done once, in Week 5, on the b8 test set (2,379 clips).
 - **One test signer (SJ) and 5 training signers:** the bigger test set makes the estimate more precise, not more general across signers. The signer gap is the main remaining error source for CTC.
-- **Seeds:** 3 seeds for `gru_v2_trim_frame`, `ctc_trim_frame`, all `ctc_big_*`, `gru_b8_x8` and `ctc_b8_x8`. The final GRU (`gru_b8_x8_aug_do3`) and the ablation rows are single runs, so differences under about 2× the seed spread shouldn't be over-read.
-- **Hand location not used:** `norm="frame"` gives handshape and finger motion, not where the hands are in signing space. It was clearly best with 5 training signers; worth revisiting in the fusion models.
+- **Seeds:** 3 seeds for `gru_v2_trim_frame`, `ctc_trim_frame`, all `ctc_big_*`, `gru_b8_x8`, `ctc_b8_x8` and the final Week 3 model (`w3_hand_ctcinit_noctc`). The final GRU (`gru_b8_x8_aug_do3`) and the ablation rows (including the other Week 3 runs) are single runs, so differences under about 2× the seed spread shouldn't be over-read.
+- **Hand location not used:** `norm="frame"` centres each hand on its wrist and scales it in every frame, so the models see handshape and finger motion, not where the hands are, how they move through space, or where they are relative to each other. It was clearly best with 5 training signers. A signer-independent version (`norm="frame_traj"`: wrist velocity + hand-to-hand position) doesn't hurt and shows a slight positive trend (A1), but needs more seeds to confirm.
 - **8 of 10 NIKL parts used** (sp_1 and sp_2 are not). Translation is still improving at x8, so more parts would mainly help Task A.
 - **Face features:** the fusion models need Person 2's face features for sp_3–10, cut to the same trimmed frames.
 - **Absolute scores are low** (BLEU-4 ≈ 10, WER ≈ 48): unseen signers, unseen sentences, a large sparse gloss vocabulary and free Korean translations all cap the scores.
