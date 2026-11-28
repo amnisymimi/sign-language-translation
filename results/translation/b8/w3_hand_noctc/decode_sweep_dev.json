@@ -1,0 +1,102 @@
+[
+  {
+    "beam": 1,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 0,
+    "bleu4": 15.423823794572412,
+    "chrf": 22.97618698885671,
+    "different_outputs": 1887,
+    "repetition_loops": 4,
+    "length_ratio": 0.9155063406790191
+  },
+  {
+    "beam": 1,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 4,
+    "bleu4": 15.42162240459793,
+    "chrf": 22.975908165634422,
+    "different_outputs": 1887,
+    "repetition_loops": 0,
+    "length_ratio": 0.9136790556591017
+  },
+  {
+    "beam": 3,
+    "length_penalty": 0.6,
+    "no_repeat_ngram": 0,
+    "bleu4": 15.809320556801824,
+    "chrf": 23.486929732300645,
+    "different_outputs": 1888,
+    "repetition_loops": 1,
+    "length_ratio": 0.8761466213499982
+  },
+  {
+    "beam": 3,
+    "length_penalty": 0.6,
+    "no_repeat_ngram": 4,
+    "bleu4": 15.801468681617921,
+    "chrf": 23.550690633828665,
+    "different_outputs": 1888,
+    "repetition_loops": 0,
+    "length_ratio": 0.872455505609765
+  },
+  {
+    "beam": 3,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 0,
+    "bleu4": 16.068797161076503,
+    "chrf": 23.728735730168086,
+    "different_outputs": 1893,
+    "repetition_loops": 1,
+    "length_ratio": 0.8939991959945912
+  },
+  {
+    "beam": 3,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 4,
+    "bleu4": 15.935014377936815,
+    "chrf": 23.666032506411767,
+    "different_outputs": 1892,
+    "repetition_loops": 0,
+    "length_ratio": 0.8892299820926068
+  },
+  {
+    "beam": 5,
+    "length_penalty": 0.6,
+    "no_repeat_ngram": 0,
+    "bleu4": 16.0948372743975,
+    "chrf": 23.81857145538159,
+    "different_outputs": 1883,
+    "repetition_loops": 2,
+    "length_ratio": 0.8623871651500201
+  },
+  {
+    "beam": 5,
+    "length_penalty": 0.6,
+    "no_repeat_ngram": 4,
+    "bleu4": 16.003814911345184,
+    "chrf": 23.73644259358215,
+    "different_outputs": 1882,
+    "repetition_loops": 0,
+    "length_ratio": 0.8587874136607828
+  },
+  {
+    "beam": 5,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 0,
+    "bleu4": 16.235183120473096,
+    "chrf": 23.89428472096119,
+    "different_outputs": 1888,
+    "repetition_loops": 2,
+    "length_ratio": 0.8846252238424149
+  },
+  {
+    "beam": 5,
+    "length_penalty": 1.0,
+    "no_repeat_ngram": 4,
+    "bleu4": 16.093233758700688,
+    "chrf": 23.783735748227134,
+    "different_outputs": 1887,
+    "repetition_loops": 0,
+    "length_ratio": 0.8801483755436172
+  }
+]
