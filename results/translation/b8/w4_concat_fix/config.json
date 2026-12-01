@@ -1,0 +1,74 @@
+{
+  "config": {
+    "hidden": 256,
+    "lstm_layers": 2,
+    "encoder_dropout": 0.3,
+    "d_model": 256,
+    "decoder_layers": 3,
+    "heads": 4,
+    "ff_dim": 1024,
+    "decoder_dropout": 0.3,
+    "ctc_weight": 0.0,
+    "label_smoothing": 0.1,
+    "lr": 0.0005,
+    "weight_decay": 0.0001,
+    "warmup_epochs": 1.0,
+    "batch_size": 16,
+    "epochs": 60,
+    "lr_patience": 3,
+    "early_patience": 8,
+    "grad_clip": 1.0,
+    "max_frames": 400,
+    "use_velocity": true,
+    "norm": "frame",
+    "augment": true,
+    "max_len": 120,
+    "decode_every": 1,
+    "init_from_ctc": "D:\\project DL\\sign-language-translation-syamimi-dev\\sign-language-translation-syamimi-dev\\results\\ctc\\b8\\ctc_b8_x8\\best.pt",
+    "bleu_tokenize": "ko-mecab",
+    "seed": 42,
+    "fusion": "concat",
+    "fusion_level": "mid",
+    "face_dir": "D:\\project DL\\face_trimmed",
+    "face_hidden": 128,
+    "fusion_dim": 256,
+    "fusion_heads": 4,
+    "fusion_dropout": 0.1,
+    "use_face": true,
+    "face_norm": "clip",
+    "face_dropout": 0.5,
+    "fusion_gate_bias": null
+  },
+  "split_dir": "D:\\project DL\\DATASET\\ctc_splits_b8_x8",
+  "split_sha256": "ffb4bf2ae86f2d9badd39fccf8818e876a8ea94c1f5affef76933ae4c1d73aa9",
+  "limit": null,
+  "device": "cuda",
+  "parameters": 5527022,
+  "decoder_parameters": 3485678,
+  "vocab_size": 1006,
+  "gloss_vocab_size": 5165,
+  "train_clips": 17887,
+  "dev_clips": 1928,
+  "dev_unk_char_rate": 0.0003289113035851332,
+  "split_audit": {
+    "train_dev": {
+      "shared_signers": [],
+      "shared_sentences": 0
+    }
+  },
+  "face_coverage": {
+    "train": {
+      "clips": 17887,
+      "with_face_file": 17887,
+      "missing_face_file": 0
+    },
+    "dev": {
+      "clips": 1928,
+      "with_face_file": 1928,
+      "missing_face_file": 0
+    }
+  },
+  "torch_version": "2.11.0+cu128",
+  "checkpoint_rule": "lowest dev cross-entropy (no label smoothing)",
+  "lr_and_early_stopping": "dev cross-entropy"
+}

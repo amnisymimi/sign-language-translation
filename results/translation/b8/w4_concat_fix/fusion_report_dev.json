@@ -1,0 +1,12 @@
+{
+  "run": "D:\\project DL\\sign-language-translation-syamimi-dev\\sign-language-translation-syamimi-dev\\runs\\w4_concat_fix",
+  "split": "dev",
+  "fusion": "concat",
+  "steps_with_face": 0.9979201729540386,
+  "loss_with_face": 1.2564117698818913,
+  "loss_face_masked": 1.26311738632374,
+  "bleu4_with_face": 15.794385337412226,
+  "bleu4_face_masked": 15.433230530560905,
+  "chrf_with_face": 23.201208439368337,
+  "chrf_face_masked": 22.831440601867683
+}
