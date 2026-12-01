@@ -2,9 +2,9 @@
 
 **Issue:** #12 [Week 4][Person 3] Integrate Both Streams into Translation Model
 
-**Status:** Done. Hand and face streams are connected end to end to the Week 3 decoder, in three designs: mid-level fusion (main), early fusion, and Person 2's pipeline as written (version 2). 32/32 checks pass, including a dummy test where a word is visible **only** on the face. Trained on the **b8 split** (same clips as Week 3) with face-masked controls for every design, a face ablation at test time, and fixes against signer-specific face shortcuts. All numbers are on **dev** (1,928 clips, unseen signers); test is untouched until Week 5.
+**Status:** Done. Hand and face streams are connected end to end to the Week 3 decoder, in three designs: mid-level fusion (main), early fusion, and Person 2's pipeline as written (version 2). 32/32 checks pass, including a dummy test where a word is visible **only** on the face. Trained on the **b8 split** (same clips as Week 3) with face-masked controls for every design, a face ablation at test time, fixes against signer-specific face shortcuts, and 3 seeds of the chosen model. All numbers are on **dev** (1,928 clips, unseen signers); test is untouched until Week 5.
 
-**Headline:** the face does **not** clearly improve translation for unseen signers. Naive fusion makes it **worse** in all three designs, because the face features carry *who* is signing (only 5 training signers). With per-clip face normalisation + face dropout the harm disappears: the best multimodal model, `w4_concat_fix`, **ties** with hands-only on dev cross-entropy (1.2564 vs 1.2530 ± 0.0037) and is slightly higher on BLEU-4 / chrF2 (15.79 / 23.20 vs 15.38 ± 0.19 / 22.95 ± 0.18, one seed), with a small measurable face contribution (masking the face: −0.36 BLEU-4).
+**Headline:** the face does **not** clearly improve translation for unseen signers. Naive fusion makes it **worse** in all three designs, because the face features carry *who* is signing (only 5 training signers). With per-clip face normalisation + face dropout the harm disappears: the chosen multimodal model, `w4_concat_fix`, **ties** with hands-only on dev cross-entropy over 3 seeds (1.2525 ± 0.0036 vs 1.2530 ± 0.0037) and is **slightly but consistently higher** on BLEU-4 / chrF2 (15.66 ± 0.15 / 23.21 ± 0.16 vs 15.38 ± 0.19 / 22.95 ± 0.18; every seed above the hands-only mean, but not significant with 3 seeds, t ≈ 2). The face contribution is small but measurable (masking the face: −0.36 BLEU-4).
 
 **Code:**
 
@@ -46,8 +46,8 @@ face_trimmed/<id>.npz ─► face features (T, 29 + flag) ─► FaceEncoder (sa
 2. **Naive fusion hurts on unseen signers.** In all three designs the face model is worse than the same model with the face masked (dev CE +0.029 to +0.091), with *lower* training loss: overfitting through the face.
 3. **Cause: the face features carry signer identity.** With 5 training signers, resting face, usual head angle and camera angle are an easy shortcut. Same lesson as raw hand location in Week 2.
 4. **Removing identity fixes the harm.** Per-clip normalisation + face dropout: `w4_xattn` 1.3309 → 1.2699, `w4_concat` 1.2684 → 1.2564.
-5. **After the fix the face adds little.** Best model ties with hands-only on dev CE; the face is used only slightly (masked: −0.36 BLEU-4).
-6. **Design matters more than the face.** Person 2's pipeline as written (image-scaled hands, no temporal encoder) is far weaker even without the face (BLEU-4 9.99 vs 15.42).
+5. **After the fix the face adds little.** Over 3 seeds the chosen model ties with hands-only on dev CE and is +0.28 BLEU-4 / +0.26 chrF2 higher (consistent, not significant); the face is used only slightly (masked: −0.36 BLEU-4).
+6. **Design matters more than the face.** Person 2's pipeline as written (image-scaled hands, no temporal encoder) is far weaker even without the face (BLEU-4 9.99 vs 15.42). Adding a temporal encoder helps only partly (10.81), so the hand features are the main cause.
 7. **Chosen model: `w4_concat_fix`** — best dev CE of all Week 4 models and the fixed model that actually uses the face (Section 7). It stays close to hands-only mainly because the hands already carry most of the sentence and 5 training signers are too few to learn transferable facial grammar (Section 8).
 
 ---
@@ -158,9 +158,13 @@ Face coverage 17,887 / 1,928 / 2,379 clips (100%); usable face frames 99.7% / 99
 | `w4_early` | yes | early, from scratch | 58/60 | 1.3151 | 14.80 | 21.90 | 262 |
 | `w4_early_noface` | masked | early, from scratch | 53/60 | 1.2862 | 14.86 | 22.09 | 264 |
 | `w4_xattn_fix` | yes | mid, cross-attn + fixes | 53/60 | 1.2699 | **16.05** | **23.53** | 288 |
-| `w4_concat_fix` | yes | mid, concat + fixes | 56/60 | **1.2564** | 15.79 | 23.20 | 288 |
+| `w4_concat_fix` | yes | mid, concat + fixes | 56/60 | 1.2564 | 15.79 | 23.20 | 288 |
+| `w4_concat_fix_s1` | yes | same, seed 1 | 56/60 | 1.2520 | 15.69 | 23.38 | – |
+| `w4_concat_fix_s2` | yes | same, seed 2 | 58/60 | 1.2492 | 15.50 | 23.06 | – |
+| **`w4_concat_fix` (3 seeds)** | yes | mean ± SD | – | **1.2525 ± 0.0036** | **15.66 ± 0.15** | **23.21 ± 0.16** | ≈ 290 |
 | `w4_v2` | yes | Person 2's pipeline | 36/44 | 1.4812 | 9.08 | 15.11 | ≈ 250 |
 | `w4_v2_noface` | masked | Person 2's pipeline | 60/60 | 1.3901 | 9.99 | 16.40 | ≈ 257 |
+| `w4_v2_enc` | yes | Person 2's pipeline + temporal encoder | 40/48 | 1.4362 | 10.81 | 17.17 | 370 |
 
 ### 5.2 Face vs its own control
 
@@ -180,8 +184,9 @@ Face coverage 17,887 / 1,928 / 2,379 clips (100%); usable face frames 99.7% / 99
 | `w4_concat` | – | 1.268 → 1.276 | 15.72 → 15.43 |
 | `w4_xattn_fix` | 0.92 | 1.270 → 1.273 | 16.05 → 15.99 |
 | `w4_concat_fix` | – | 1.256 → 1.263 | 15.79 → 15.43 |
+| `w4_v2` | 0.48 | 1.481 → 1.876 | 9.08 → **3.26** |
 
-The cross-attention models **rely heavily** on the face (masking it costs 3.5–9.7 BLEU), yet they are worse than their controls: they use the face in a way that doesn't transfer.
+The cross-attention models without fixes **rely heavily** on the face (masking it costs 3.5–9.7 BLEU-4; version 2 gives the face slightly more weight than the hands, gate 0.48), yet they are worse than their controls: they use the face in a way that doesn't transfer.
 
 ### 5.4 Why the face hurts: overfitting through signer identity
 
@@ -217,7 +222,17 @@ Even **without** the face it is far below hands-only from scratch (BLEU-4 9.99 v
 | ≈ 0.32M parameters outside the decoder | ≈ 1.56M (hand encoder) + face encoder + fusion |
 | raw face | (with fixes) per-clip normalised face + face dropout |
 
-`w4_v2_noface` was still improving at epoch 60, but the gap is too large to close. A run with `nuhaa_post="encoder"` would separate the two hand-path causes (not run).
+`w4_v2_noface` was still improving at epoch 60, but the gap is too large to close.
+
+**Follow-up: version 2 + temporal encoder (`w4_v2_enc`, `nuhaa_post="encoder"`).** A TConv + BiLSTM between her fusion and the decoder separates the two hand-path causes:
+
+| Run | Temporal encoder | dev CE | BLEU-4 | chrF2 |
+|---|---|---|---|---|
+| `w4_v2` | no | 1.4812 | 9.08 | 15.11 |
+| `w4_v2_enc` | yes | 1.4362 | 10.81 | 17.17 |
+| `w3_hand_noctc` (hands only, from scratch) | yes | 1.2676 | 15.42 | 22.98 |
+
+The encoder closes only ≈ 21% of the dev-CE gap to hands-only ((1.481 − 1.436) / (1.481 − 1.268)). So missing temporal modelling explains part of version 2's weakness; **the image-coordinate hand features explain most of it** — the same lesson as raw hand location in Week 2. (`w4_v2_enc` has the face and no fixes, so part of its gap is also face overfitting.)
 
 ---
 
@@ -225,7 +240,7 @@ Even **without** the face it is far below hands-only from scratch (BLEU-4 9.99 v
 
 | Question | Answer |
 |---|---|
-| **RQ1: Does adding the face improve translation?** | **Not clearly, for unseen signers.** Naive fusion hurts in every design; with identity removed it ties with hands-only on dev CE and is slightly higher on BLEU-4 / chrF2 (one seed). The face is used only slightly. |
+| **RQ1: Does adding the face improve translation?** | **Not clearly, for unseen signers.** Naive fusion hurts in every design; with identity removed it ties with hands-only on dev CE and is slightly but consistently higher on BLEU-4 / chrF2 over 3 seeds (+0.28 / +0.26, not significant). The face is used only slightly. |
 | **RQ2: Cross-attention or concatenation?** | **Concatenation**, on this data: it overfits least (no harm even without fixes) and gives the best dev CE with fixes. Cross-attention is flexible enough to exploit identity. |
 | **Where to fuse?** | **Mid-level.** Early fusion and version 2 lose the pretrained hand encoder and are worse with and without the face. |
 
@@ -243,6 +258,7 @@ Even **without** the face it is far below hands-only from scratch (BLEU-4 9.99 v
 | **It actually uses the face.** Week 4 is about integrating the face, so the chosen model should depend on it. | Masking the face at test time: +0.007 CE, −0.36 BLEU-4, −0.37 chrF2 |
 | **Consistent with the other results.** Concatenation overfit least even before the fixes. | `w4_concat` was the only face model not worse than the control (−0.003 CE); with fixes it is the best |
 | **Simpler and cheaper.** No attention between the streams; easier to explain and to check. | 5.53M parameters vs 6.71M for `w4_xattn_fix` |
+| **Stable across seeds.** | 3 seeds: dev CE 1.2525 ± 0.0036, BLEU-4 15.66 ± 0.15, chrF2 23.21 ± 0.16 — spread similar to Week 3 |
 
 ### 7.2 Why not `w4_xattn_fix` (highest BLEU-4 / chrF2)
 
@@ -254,15 +270,30 @@ Even **without** the face it is far below hands-only from scratch (BLEU-4 9.99 v
 
 If the goal were only the highest translation score, `w4_xattn_fix` would be worth confirming with seeds; for a model that shows what the face contributes, `w4_concat_fix` is the honest choice.
 
-### 7.3 Before Week 5
+### 7.3 Seeds: multimodal vs hands-only (3 seeds each, best checkpoint, greedy, dev)
 
-Seeds 1 and 2 of `w4_concat_fix` (as in Week 3), then the decoding sweep on dev and **one** test evaluation.
+| Metric | Week 3 hands only | `w4_concat_fix` | Difference | Welch t |
+|---|---|---|---|---|
+| dev CE ↓ | 1.2530 ± 0.0037 | 1.2525 ± 0.0036 | −0.0005 | ≈ −0.2 |
+| BLEU-4 | 15.38 ± 0.19 | 15.66 ± 0.15 | +0.28 | ≈ 2.0 |
+| chrF2 | 22.95 ± 0.18 | 23.21 ± 0.16 | +0.26 | ≈ 1.9 |
+
+Seeds of `w4_concat_fix`: dev CE 1.2564 / 1.2520 / 1.2492; BLEU-4 15.79 / 15.69 / 15.50; chrF2 23.20 / 23.38 / 23.06.
+
+- **Dev CE: a tie.**
+- **BLEU-4 and chrF2: consistently a little higher.** All three seeds are above the hands-only mean, and the first seed was not a lucky run (spread ±0.15, like Week 3). But with 3 seeds each, |t| ≈ 2 is below the ≈ 2.8 needed for p < 0.05: a consistent small improvement, **not a proven one**.
+
+**For the presentation:** "Over 3 seeds, the multimodal model matches hands-only on cross-entropy and is consistently slightly better on BLEU-4 (+0.28) and chrF2 (+0.26), but the gain is within what 3 seeds can confirm."
+
+### 7.4 Before Week 5
+
+Decoding sweep on dev for `w4_concat_fix`, then **one** test evaluation (and the same for the hands-only reference).
 
 ---
 
 ## 8. Why the multimodal model is so close to hands-only
 
-The chosen model ties with hands-only on dev CE (1.2564 vs 1.2530 ± 0.0037) and is only slightly higher on BLEU-4 / chrF2 (+0.4 / +0.25, one seed). The pipeline is not the reason: on dummy data with a word shown only on the face, every design learned it (85–100% vs ≈ 50% without the face). The reasons are in the data, the features and the metrics:
+Over 3 seeds the chosen model ties with hands-only on dev CE (1.2525 vs 1.2530) and is only slightly higher on BLEU-4 / chrF2 (+0.28 / +0.26, not significant). The pipeline is not the reason: on dummy data with a word shown only on the face, every design learned it (85–100% vs ≈ 50% without the face). The reasons are in the data, the features and the metrics:
 
 | Reason | Explanation | Evidence |
 |---|---|---|
@@ -282,7 +313,8 @@ The chosen model ties with hands-only on dev CE (1.2564 vs 1.2530 ± 0.0037) and
 
 | Limitation | Effect |
 |---|---|
-| One seed for every Week 4 run | Differences under ~2 SD (≈ 0.007 CE, 0.4 BLEU-4) are not results yet |
+| One seed for every Week 4 run except the chosen model | Differences under ~2 SD (≈ 0.007 CE, 0.4 BLEU-4) between single runs are not results yet; the chosen model has 3 seeds |
+| 3 seeds per model | Enough to show the BLEU-4 / chrF2 gain is consistent, not enough to make it significant (t ≈ 2) |
 | No own face-masked control for concatenation | `w4_concat(_fix)` is compared with `w4_xattn_noface` (different fusion) and with its test-time ablation |
 | 5 training signers (one with 27 clips) | The main reason the face doesn't transfer; more signers would be the real fix |
 | Coarse face features (29 values) | Subtle, precisely timed facial grammar may not be captured |
@@ -309,10 +341,9 @@ The chosen model ties with hands-only on dev CE (1.2564 vs 1.2530 ± 0.0037) and
 
 ## 11. Next steps (Week 5)
 
-1. Seeds 1 and 2 of `w4_concat_fix` (≈ 4.5–5 h each).
-2. Decoding sweep on dev for the chosen model; then test **once**.
-3. If time: single-fix runs (normalisation only / dropout only) to find which one matters; `nuhaa_post="encoder"` for version 2.
-4. Error analysis on dev: do sentences with questions or negation improve with the face?
+1. Decoding sweep on dev for `w4_concat_fix`; then test **once** (and the hands-only reference, for the same comparison on test).
+2. If time: single-fix runs (normalisation only / dropout only) to find which one matters.
+3. Error analysis on dev: do sentences with questions or negation improve with the face?
 
 ---
 
