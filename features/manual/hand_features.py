@@ -124,11 +124,15 @@ def load_hands(npz_path):
         return z["hand_keypoints"].astype(np.float32), z["hand_valid"].astype(bool)
 
 
-def augment(coords, valid, rng=np.random):
+def augment(coords, valid, rng=np.random, return_index=False):
     """Random speed (±20%) on the frames, plus rotation (±0.15 rad) and scale (±10%) returned as
     parameters for hand_features. Rotation and scale are applied AFTER normalisation; before, the
-    per-frame hand-size scaling cancelled the scale augmentation completely."""
+    per-frame hand-size scaling cancelled the scale augmentation completely.
+    return_index=True (Week 4) also returns the chosen frame indices, so the face stream can be
+    resampled to exactly the same frames. Random draws are identical either way."""
     rot, zoom = rng.uniform(-0.15, 0.15), rng.uniform(0.9, 1.1)
     T = coords.shape[0]
     idx = np.linspace(0, T - 1, max(4, int(T * rng.uniform(0.8, 1.2)))).round().astype(int)
+    if return_index:
+        return coords[idx], valid[idx], rot, zoom, idx
     return coords[idx], valid[idx], rot, zoom
