@@ -1,4 +1,6 @@
 """Week 3 (#9) — train / evaluate the sign-to-Korean translation model.
+Week 4 (#12) — the same script trains the hand + face fusion model: set Config.fusion and Config.face_dir
+(defaults = Week 3 hands-only model, so Week 3 runs and checkpoints are unchanged).
 
     HandEncoder (Week 2)  ->  memory (B, T/4, 256)  ->  TranslationDecoder  ->  Korean characters
                                     \\-> CTC gloss head (auxiliary loss, Camgoz et al. 2020)
@@ -21,6 +23,7 @@ import time
 from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 import torch
@@ -28,10 +31,14 @@ from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader, Dataset
 
 from features.manual.hand_features import augment, feature_dim, hand_features, load_hands, temporal_subsample
+from features.nonmanual.face_features import face_coverage, face_path, load_face
+from features.nonmanual.nuhaa_inputs import FACIAL_DIM, MANUAL_DIM, nuhaa_clip
 from models.decoder.translation_decoder import (PAD, CharTokenizer, SignTranslationModel, beam_search,
                                                 greedy_decode, normalize_text, shift_targets,
                                                 translation_loss)
 from models.encoders.hand_encoder import HandEncoder
+from models.encoders.multimodal_encoder import MultimodalEncoder
+from models.encoders.nuhaa_encoder import NuhaaPipelineEncoder
 
 SPLITS = ("train", "dev", "test")
 
@@ -74,6 +81,21 @@ class Config:
     init_from_ctc: str = ""          # path to a Week 2 CTC best.pt (encoder weights; CTC head too if vocab matches)
     bleu_tokenize: str = "ko-mecab"
     seed: int = 42
+    # Week 4: face stream + fusion. fusion="none" = Week 3 hands-only model (default).
+    fusion: str = "none"             # "none" | "cross_attention" (Person 2's module) | "concat"
+    fusion_level: str = "mid"        # "mid" = on encoded streams (T/4) | "early" = on raw frames (T), then one encoder
+                                     # | "nuhaa" = version 2: Person 2's alignment + her module as written (fusion="cross_attention")
+    nuhaa_post: str = "none"         # version 2 only: "none" = fused frames straight to the decoder | "encoder" = TConv + BiLSTM first
+    face_dir: str = ""               # trimmed face NPZs (trim_face_to_hand.py output), <video_id>.npz
+    face_hidden: int = 128           # face encoder width (29 face values: much smaller input than 170)
+    fusion_dim: int = 256            # = hidden, so the decoder gets the same width as in Week 3
+    fusion_heads: int = 4
+    fusion_dropout: float = 0.1      # Person 2's value
+    use_face: bool = True            # False = same fusion model with the face masked out (control)
+    # Week 4 fixes against signer-specific face shortcuts (defaults = the first Week 4 runs)
+    face_norm: str = "none"          # "clip" = subtract each clip's mean face (keeps movements, drops identity)
+    face_dropout: float = 0.0        # training only: hide the face for this share of whole clips
+    fusion_gate_bias: Optional[float] = None   # cross-attention only: e.g. 2.0 = gate starts mostly on hands
 
 
 # --------------------------------------------------------------------------------------------
@@ -176,12 +198,40 @@ class SignTextDataset(Dataset):
 
     def __getitem__(self, i):
         r = self.rows[i]
+        if self.c.fusion_level == "nuhaa":
+            return self._item(r, self._nuhaa_x(r))
         coords, valid = load_hands(r["npz"])
         rot, zoom = 0.0, 1.0
-        if self.train and self.c.augment:
-            coords, valid, rot, zoom = augment(coords, valid)
-        x = temporal_subsample(hand_features(coords, valid, self.c.use_velocity, self.c.norm, rot, zoom),
-                               self.c.max_frames)
+        if self.c.fusion == "none":
+            if self.train and self.c.augment:
+                coords, valid, rot, zoom = augment(coords, valid)
+            x = hand_features(coords, valid, self.c.use_velocity, self.c.norm, rot, zoom)
+        else:
+            # face row t = hand row t; augmentation picks the same frames for both streams
+            face = load_face(face_path(self.c.face_dir, r["id"]), len(coords), self.c.face_norm)
+            if self.train and self.c.augment:
+                coords, valid, rot, zoom, idx = augment(coords, valid, return_index=True)
+                face = face[idx]
+            if self.train and self.c.face_dropout > 0 and np.random.random() < self.c.face_dropout:
+                face = np.zeros_like(face)                 # whole clip without face (flag 0 -> gate 1)
+            x = np.concatenate([hand_features(coords, valid, self.c.use_velocity, self.c.norm, rot, zoom),
+                                face], axis=1)
+        return self._item(r, x)
+
+    def _nuhaa_x(self, r):
+        """Version 2: Person 2's alignment on the trimmed hand + face files -> (T, 173)."""
+        x, _ = nuhaa_clip(r["npz"], face_path(self.c.face_dir, r["id"]))
+        if self.train and self.c.augment:                  # speed only (the same frames for every column)
+            T = len(x)
+            x = x[np.linspace(0, T - 1, max(4, int(T * np.random.uniform(0.8, 1.2)))).round().astype(int)]
+        if self.train and self.c.face_dropout > 0 and np.random.random() < self.c.face_dropout:
+            x = x.copy()
+            x[:, MANUAL_DIM:MANUAL_DIM + FACIAL_DIM] = 0.0
+            x[:, MANUAL_DIM + FACIAL_DIM + 1] = 0.0        # facial valid -> False (gate 1)
+        return x
+
+    def _item(self, r, x):
+        x = temporal_subsample(x, self.c.max_frames)       # same rows for hands and face
         return {"id": r["id"], "x": torch.from_numpy(x), "text": normalize_text(r["text"]),
                 "target": torch.tensor(self.tok.encode(r["text"]), dtype=torch.long),
                 "gloss": torch.tensor(self.gv.encode(r["gloss"]) if self.gv else [], dtype=torch.long),
@@ -209,10 +259,26 @@ def make_loader(rows, tok, gv, config, train=False):
 # Model
 # --------------------------------------------------------------------------------------------
 def build_model(config, vocab_size, gloss_vocab_size):
-    encoder = HandEncoder(feature_dim(config.use_velocity, config.norm), config.hidden,
-                          config.lstm_layers, config.encoder_dropout)
+    hand_dim = feature_dim(config.use_velocity, config.norm)
+    if config.fusion == "none":
+        encoder, encoder_dim = HandEncoder(hand_dim, config.hidden, config.lstm_layers, config.encoder_dropout), config.hidden
+    elif config.fusion_level == "nuhaa":
+        if config.fusion != "cross_attention" or config.face_norm != "none" or config.fusion_gate_bias is not None:
+            raise ValueError("version 2 (fusion_level='nuhaa') is Person 2's module as written: use "
+                             "fusion='cross_attention' and leave face_norm / fusion_gate_bias at their defaults")
+        encoder = NuhaaPipelineEncoder(config.fusion_dim, config.fusion_heads, config.fusion_dropout, config.nuhaa_post,
+                                       config.hidden, config.lstm_layers, config.encoder_dropout, config.use_face)
+        encoder_dim = encoder.out_dim
+    else:
+        n_pos = 84 * (2 if config.norm == "both" else 1)          # hand features: positions, then 2 hand flags
+        encoder = MultimodalEncoder(hand_dim, config.hidden, config.face_hidden, config.lstm_layers,
+                                    config.encoder_dropout, config.fusion, config.fusion_dim,
+                                    config.fusion_heads, config.fusion_dropout, config.use_face,
+                                    config.fusion_level, hand_flag_cols=(n_pos, n_pos + 2),
+                                    gate_bias=config.fusion_gate_bias)
+        encoder_dim = encoder.out_dim
     return SignTranslationModel(
-        encoder, config.hidden, vocab_size,
+        encoder, encoder_dim, vocab_size,
         gloss_vocab_size=gloss_vocab_size if config.ctc_weight > 0 else None,
         d_model=config.d_model, layers=config.decoder_layers, heads=config.heads,
         ff_dim=config.ff_dim, dropout=config.decoder_dropout, max_len=1024)
@@ -220,10 +286,15 @@ def build_model(config, vocab_size, gloss_vocab_size):
 
 def init_from_ctc(model, ctc_path, gloss_vocab):
     """Copy the Week 2 CTC encoder; also the CTC classifier if the gloss vocabulary is identical."""
+    multi = isinstance(model.encoder, (MultimodalEncoder, NuhaaPipelineEncoder))
+    target = model.encoder.hand if multi else model.encoder        # Week 4: hand branch
+    if target is None:
+        raise ValueError("early fusion / version 2 has no separate hand encoder, so it cannot start from a CTC checkpoint; "
+                         "train it from scratch (init_from_ctc='') and compare with w3_hand_noctc")
     ck = torch.load(ctc_path, map_location="cpu")
     state = ck["model"]
     enc = {k[len("encoder."):]: v for k, v in state.items() if k.startswith("encoder.")}
-    own = model.encoder.state_dict()
+    own = target.state_dict()
     widened = []
     for k, v in enc.items():
         # input features added after the CTC model was trained (e.g. norm="frame_traj": 170 -> 176):
@@ -233,12 +304,15 @@ def init_from_ctc(model, ctc_path, gloss_vocab):
             w[:, :v.shape[1]] = v
             enc[k] = w
             widened.append(f"{k} {tuple(v.shape)} -> {tuple(w.shape)}")
-    model.encoder.load_state_dict(enc)
-    msg = f"encoder initialised from {ctc_path} (epoch {ck.get('epoch')})"
+    target.load_state_dict(enc)
+    msg = (f"{'hand encoder' if target is not model.encoder else 'encoder'} initialised from {ctc_path} "
+           f"(epoch {ck.get('epoch')})")
     if widened:
         msg += "; new input columns start at 0: " + ", ".join(widened)
     vocab_file = Path(ctc_path).parent / "vocab.json"
-    if model.ctc_head is not None and vocab_file.exists():
+    if target is not model.encoder:
+        msg += "; CTC head not copied (it would sit on fused features, not on the hand encoder)"
+    elif model.ctc_head is not None and vocab_file.exists():
         if json.loads(vocab_file.read_text(encoding="utf-8")) == gloss_vocab.itos:
             model.ctc_head.weight.data.copy_(state["classifier.weight"])
             model.ctc_head.bias.data.copy_(state["classifier.bias"])
@@ -345,6 +419,14 @@ def train(split_dir, output, config=None, device="auto", limit=None):
     if limit:
         parts = {k: v[:limit] for k, v in parts.items()}
     split_audit = audit(parts)
+    coverage = None
+    if config.fusion != "none":
+        if not config.face_dir or not Path(config.face_dir).is_dir():
+            raise FileNotFoundError(f"fusion={config.fusion!r} needs Config.face_dir (trimmed face NPZs), got {config.face_dir!r}")
+        coverage = {s: face_coverage(config.face_dir, [r["id"] for r in rows]) for s, rows in parts.items()}
+        print("face files:", {s: f"{c['with_face_file']}/{c['clips']}" for s, c in coverage.items()})
+        if any(c["missing_face_file"] for c in coverage.values()):
+            print("WARNING: clips without a face file are kept with hands only (gate forced to 1)")
     tok = CharTokenizer.fit(r["text"] for r in parts["train"])
     gv = GlossVocab.build(r["gloss"] for r in parts["train"])
     model = build_model(config, len(tok), len(gv)).to(device)
@@ -367,7 +449,7 @@ def train(split_dir, output, config=None, device="auto", limit=None):
         limit=limit, device=str(device), parameters=n_params, decoder_parameters=n_dec,
         vocab_size=len(tok), gloss_vocab_size=len(gv), train_clips=len(parts["train"]),
         dev_clips=len(parts["dev"]), dev_unk_char_rate=tok.unk_rate(r["text"] for r in parts["dev"]),
-        split_audit=split_audit, torch_version=str(torch.__version__),
+        split_audit=split_audit, face_coverage=coverage, torch_version=str(torch.__version__),
         checkpoint_rule="lowest dev cross-entropy (no label smoothing)",
         lr_and_early_stopping="dev cross-entropy"))
     print(f"{n_params:,} parameters (decoder {n_dec:,}) | train {len(parts['train'])} | dev {len(parts['dev'])} | "
@@ -436,27 +518,35 @@ def train(split_dir, output, config=None, device="auto", limit=None):
     return output
 
 
-def load_run(run_dir, device="auto"):
+def load_run(run_dir, device="auto", face_dir=None, use_face=None):
+    """face_dir: new location of the face NPZs if they moved. use_face=False: score a fusion model with
+    the face masked out (ablation without retraining)."""
     device = _device(device)
     ck = torch.load(Path(run_dir) / "best.pt", map_location=device)
     config = Config(**ck["config"])
+    if face_dir is not None:
+        config.face_dir = str(face_dir)
     tok, gv = CharTokenizer(ck["tokens"]), GlossVocab(ck["gloss_itos"])
     model = build_model(config, len(tok), len(gv)).to(device)
     model.load_state_dict(ck["model"])
+    if use_face is not None:
+        if config.fusion == "none":
+            raise ValueError("use_face only applies to fusion models")
+        model.encoder.use_face = config.use_face = bool(use_face)
     return model.eval(), config, tok, gv, ck, device
 
 
 def evaluate_run(split_dir, run_dir, split="dev", beam=1, length_penalty=1.0, no_repeat_ngram=0,
-                 device="auto", allow_split_change=False):
+                 device="auto", allow_split_change=False, face_dir=None, use_face=None):
     """Score a finished run. Use split="test" ONCE, after every choice (incl. decoding) is fixed on dev."""
-    model, config, tok, gv, ck, device = load_run(run_dir, device)
+    model, config, tok, gv, ck, device = load_run(run_dir, device, face_dir, use_face)
     if split_fingerprint(split_dir) != ck["split_sha256"] and not allow_split_change:
         raise ValueError("split files changed since training")
     rows = read_split(Path(split_dir) / f"{split}.jsonl")
     scores, records = evaluate(model, make_loader(rows, tok, gv, config), tok, gv, config, device,
                                beam, length_penalty, no_repeat_ngram)
-    tag = f"{split}_beam{beam}_lp{length_penalty}_ng{no_repeat_ngram}"
-    scores.update(split=split, clips=len(rows), checkpoint_epoch=ck["epoch"], beam=beam,
+    tag = f"{split}_beam{beam}_lp{length_penalty}_ng{no_repeat_ngram}" + ("_noface" if use_face is False else "")
+    scores.update(use_face=config.use_face if config.fusion != "none" else None, split=split, clips=len(rows), checkpoint_epoch=ck["epoch"], beam=beam,
                   length_penalty=length_penalty, no_repeat_ngram=no_repeat_ngram)
     _write(Path(run_dir) / f"{tag}_scores.json", scores)
     _write(Path(run_dir) / f"{tag}_predictions.json", records)
@@ -478,6 +568,37 @@ def decode_sweep(split_dir, run_dir, beams=(1, 3, 5), length_penalties=(0.6, 1.0
     best = max(results, key=lambda r: (round(r["bleu4"], 2), r["chrf"]))
     print("best on dev:", best)
     return results
+
+
+@torch.no_grad()
+def fusion_report(split_dir, run_dir, split="dev", device="auto", face_dir=None):
+    """How much does a trained fusion model use the face? (dev only)
+      * gate: G in F = G*hand + (1-G)*face, averaged over steps where the face is valid
+        (1 = hands only, 0 = face only). Only for fusion="cross_attention".
+      * face ablation: the same model scored with the face masked out (no retraining).
+        A large drop = the model relies on the face; no drop = the face is ignored."""
+    model, config, tok, gv, ck, device = load_run(run_dir, device, face_dir)
+    rows = read_split(Path(split_dir) / f"{split}.jsonl")
+    gates, face_steps, steps = [], 0, 0
+    for b in make_loader(rows, tok, gv, config):
+        model.encode(b["x"].to(device), b["x_lens"].to(device))
+        last = model.encoder.last
+        steps += int(last["seq_valid"].sum())
+        face_steps += int(last["face_valid"].sum())
+        if last["gate"] is not None and bool(last["face_valid"].any()):
+            gates.append(last["gate"][last["face_valid"]].float().mean(-1).cpu())
+    report = {"run": str(run_dir), "split": split, "fusion": config.fusion,
+              "steps_with_face": face_steps / max(steps, 1)}
+    if gates:
+        g = torch.cat(gates)
+        report.update(gate_mean=float(g.mean()), gate_p10=float(g.quantile(0.1)), gate_p90=float(g.quantile(0.9)))
+    with_face = evaluate_run(split_dir, run_dir, split, device=device, face_dir=face_dir)
+    without = evaluate_run(split_dir, run_dir, split, device=device, face_dir=face_dir, use_face=False)
+    for k in ("loss", "bleu4", "chrf"):
+        report[f"{k}_with_face"], report[f"{k}_face_masked"] = with_face[k], without[k]
+    _write(Path(run_dir) / f"fusion_report_{split}.json", report)
+    print(json.dumps(report, indent=2))
+    return report
 
 
 # --------------------------------------------------------------------------------------------
@@ -527,3 +648,62 @@ def make_dummy_split(out_dir, n=400, signers=10, seed=0):
                                             encoding="utf-8")
         print(f"{s}: {len(rs)} clips")
     return out_dir
+
+
+QUESTION = "질문"           # dummy marker that only the face shows
+
+
+def make_dummy_face_split(out_dir, n=400, signers=10, seed=0):
+    """Week 4 dummy data where part of the sentence is visible ONLY in the face.
+
+    Hands: the Week 3 dummy clips. Face (29 values, Person 2's layout): small noise, 10% of frames
+    without a face (NaN + face_mask False), and for half of the clips a raised inner brow
+    (column 0, blendshape_browInnerUp) during the signing, like a yes/no question marker.
+    Those clips get " 질문" at the end of the sentence. The glosses are not changed.
+    -> a hands-only model can only guess the marker (~50%); a working fusion model gets it right.
+    Face NPZs go to <out_dir>/face/<id>.npz. The hand NPZs also get Person 1's repaired keys
+    (hand_model_input, frame_indices, ...) so version 2 (Person 2's alignment) can read them."""
+    out_dir = Path(out_dir)
+    make_dummy_split(out_dir, n, signers, seed)
+    rng = np.random.default_rng(seed + 1)
+    (out_dir / "face").mkdir()
+    names = np.array([f"blendshape_{i}" for i in range(18)] + ["eyebrow_l", "eyebrow_r", "mouth_w", "mouth_o",
+                     "mouth_ratio", "head_pitch", "head_yaw", "head_roll", "head_pitch_rate",
+                     "head_yaw_rate", "head_roll_rate"])
+    for s in SPLITS:
+        rows = read_split(out_dir / f"{s}.jsonl")
+        for r in rows:
+            with np.load(r["npz"]) as z:
+                hand = {k: z[k] for k in z.files}
+            T = hand["hand_keypoints"].shape[0]
+            if "hand_model_input" not in hand:             # Person 1's repaired layout (needed by version 2)
+                hv = hand["hand_valid"]
+                hand.update(video_id=np.asarray(r["id"]), frame_indices=np.arange(T), fps=np.float32(30.0),
+                            timestamps_ms=np.arange(T) * 1000.0 / 30.0, frame_present=np.ones(T, bool),
+                            hand_model_input=np.where(hv[..., None], hand["hand_keypoints"], 0).astype(np.float32),
+                            hand_valid=hv, hand_imputed=np.zeros_like(hv), hand_input_available=hv)
+                np.savez_compressed(r["npz"], **hand)
+            question = bool(rng.integers(2))
+            x = rng.uniform(0.0, 0.15, size=(T, 29)).astype(np.float32)
+            if question:
+                a, b = sorted(rng.integers(0, T, size=2))
+                x[a:max(b, a + 4), 0] += 0.7
+            face_mask = rng.random(T) > 0.1
+            x[~face_mask] = np.nan
+            np.savez_compressed(out_dir / "face" / f"{r['id']}.npz", video_id=np.asarray(r["id"]),
+                                frame_indices=np.arange(T), timestamps_ms=np.floor(np.arange(T) * 1000 / 30),
+                                X_face_normalized=x, feature_names=names,
+                                face_mask=face_mask, head_rate_valid_mask=np.ones(T, bool),
+                                face_frame_present=np.ones(T, bool))
+            if question:
+                r["text"] = r["text"] + " " + QUESTION
+        (out_dir / f"{s}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                                            encoding="utf-8")
+    return out_dir
+
+
+def question_accuracy(run_dir, split="dev", face_masked=False):
+    """Dummy only, after evaluate_run(greedy): share of clips where "질문 or not" matches the reference."""
+    tag = f"{split}_beam1_lp1.0_ng0" + ("_noface" if face_masked else "")
+    recs = json.loads((Path(run_dir) / f"{tag}_predictions.json").read_text(encoding="utf-8"))
+    return sum(r["prediction"].endswith(QUESTION) == r["reference"].endswith(QUESTION) for r in recs) / len(recs)
