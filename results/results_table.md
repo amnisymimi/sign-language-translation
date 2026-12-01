@@ -1,25 +1,26 @@
 # Results
 
-Hand-only baselines for KSL on the NIKL corpus (Person 3, Weeks 1–3): first on one NIKL part (sp_10), then a data-scaling study on 4 and 8 parts. The last part of each task table holds the rows that the hand + face models (Weeks 4–5) will fill in.
+Hand-only baselines for KSL on the NIKL corpus (Person 3, Weeks 1–3): first on one NIKL part (sp_10), then a data-scaling study on 4 and 8 parts. **Week 4** adds the hand + face (multimodal) translation models (A0).
 
 There are two tasks with different metrics, so they are kept in **separate tables**. BLEU and WER can't be compared with each other.
 
 | Task | Output | Metric | Notebook |
 |---|---|---|---|
-| **A. Translation** | Korean sentence | BLEU-4, chrF2 (higher is better) | GRU: `notebooks/week1/P3_week1_hand_baseline.ipynb` · Week 3 decoder: `notebooks/week3/P3_week3_translation_decoder.ipynb` |
+| **A. Translation** | Korean sentence | BLEU-4, chrF2 (higher is better) | GRU: `notebooks/week1/P3_week1_hand_baseline.ipynb` · Week 3 decoder: `notebooks/week3/P3_week3_translation_decoder.ipynb` · Week 4 hand + face: `notebooks/week4/P3_week4_fusion.ipynb` |
 | **B. Gloss recognition** | Gloss sequence (e.g. `지금/부터/2시간/안(안쪽)에/해결/꼭`) | WER (lower is better) | `notebooks/week2/P3_week2_hand_ctc_baseline.ipynb` |
 
 ---
 
-## 1. Final hands-only reference (use this for later work)
+## 1. Final models (use these for later work)
 
 | Task | Final model | Split | Val/dev score | Test | Run folder |
 |---|---|---|---|---|---|
 | **A. Translation** | **Week 3:** CTC `HandEncoder` (initialised from `ctc_b8_x8`) + Transformer decoder, translation loss only | b8 x8 | BLEU-4 **16.51**, chrF2 **24.06** (beam 5); greedy **15.38 ± 0.19** / **22.95 ± 0.18** (3 seeds) | — (Week 5) | `results/translation/b8/w3_hand_ctcinit_noctc` |
+| **A. Translation, hands + face (Week 4)** | Same as above + face encoder, **concatenation fusion**, per-clip face normalisation, face dropout 0.5 (`w4_concat_fix`) | b8 x8 | greedy **15.66 ± 0.15** / **23.21 ± 0.16** (3 seeds); val CE 1.2525 ± 0.0036 (ties hands-only) | — (Week 5) | `results/translation/b8/w4_concat_fix` (+ `_s1`, `_s2`) |
 | *(earlier A reference)* | GRU + Bahdanau attention | b8 x8 | BLEU-4 10.39, chrF2 17.11 (seed 42) | — | `results/gru/b8/gru_b8_x8_aug_do3` |
 | **B. Gloss recognition** | BiLSTM + CTC | b8 x8 | WER **47.91 ± 0.79** (3 seeds) | — (Week 5) | `results/ctc/b8/ctc_b8_x8` |
 
-**Shared setting (the hand + face models must use the same one):**
+**Shared setting (the hand + face models use the same one):**
 
 | Item | Setting |
 |---|---|
@@ -29,7 +30,7 @@ There are two tasks with different metrics, so they are kept in **separate table
 | Stopping | Early stopping on val/dev loss; checkpoint by val BLEU-4 (GRU) / **lowest val cross-entropy (Week 3 decoder)** / dev WER (B) |
 | Week 3 decoding | Beam 5, length penalty α = 1.0, no n-gram blocking (chosen on val) |
 
-The final runs include `best.pt`. The test set is scored **once**, in Week 5, on the final models only.
+The final Weeks 1–3 runs include `best.pt`; **Week 4 checkpoints are kept locally** (not in the repository; backup on the team Drive). The test set is scored **once**, in Week 5, on the final models only.
 
 **Folder layout (`results/`):**
 
@@ -47,9 +48,12 @@ results/
     └── b8/     Week 3 decoder: w3_hand_noctc, w3_hand_v1, w3_hand_ctcinit,
                 w3_hand_ctcinit_noctc (+ _s1, _s2), w3_hand_traj
                 (final: w3_hand_ctcinit_noctc + best.pt)
+                Week 4 hand + face: w4_xattn, w4_xattn_noface, w4_concat, w4_early,
+                w4_early_noface, w4_xattn_fix, w4_concat_fix (+ _s1, _s2),
+                w4_v2, w4_v2_noface, w4_v2_enc   (no best.pt; final: w4_concat_fix)
 ```
 
-Each run folder has `config.json`, `history.json` and the best val/dev predictions; GRU runs also have `tokenizer.json` and `split_audit.json`, CTC runs `vocab.json`, Week 3 runs `tokenizer.json` and `gloss_vocab.json` (the chosen Week 3 run also has the decoding sweep, `decode_sweep_dev.json`). Runs marked *(local)* below (extra seeds and ablations, old-split runs) are kept on the laptop and are not in the repository.
+Each run folder has `config.json`, `history.json` and the best val/dev predictions; GRU runs also have `tokenizer.json` and `split_audit.json`, CTC runs `vocab.json`, Week 3 and Week 4 runs `tokenizer.json` and `gloss_vocab.json` (the chosen Week 3 run also has the decoding sweep, `decode_sweep_dev.json`; Week 4 fusion runs that were analysed also have `fusion_report_dev.json` and the face-masked scores `dev_*_noface_*`). Runs marked *(local)* below (extra seeds and ablations, old-split runs) are kept on the laptop and are not in the repository.
 
 ---
 
@@ -75,7 +79,73 @@ Each run folder has `config.json`, `history.json` and the best val/dev predictio
 
 ## A. Translation (hands → Korean sentence)
 
-### A1. Week 3: Transformer decoder on the CTC `HandEncoder` (b8, val 1,928) — final
+### A0. Week 4: hands + face (b8, val 1,928)
+
+All runs: the Week 3 setting (Transformer decoder, translation loss only, label smoothing 0.1, dropout 0.3, augmentation on, 60 epochs, checkpoint = lowest val CE, greedy) **plus a face stream**: Person 2's 29 face features from `face_trimmed` (same frames as the hands; face on 99.1–99.8% of frames). Each face model has a **face-masked control** (same architecture and parameters, `use_face=False`), so the face is the only difference. Details and reasons: `docs/week4/week4_summary.md`.
+
+| Run | Face | Design | Hand encoder start | Val BLEU-4 ↑ | Val chrF2 ↑ | Test BLEU-4 | Test chrF2 | Checkpoint epoch / run | Lowest val CE ↓ | Params | s/epoch |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| *`w3_hand_ctcinit_noctc` (3 seeds, reference)* | – | hands only | `ctc_b8_x8` | *15.38 ± 0.19* | *22.95 ± 0.18* | — | — | – | *1.253 ± 0.004* | 5,043,694 | ≈ 155 |
+| *`w3_hand_noctc` (reference, from scratch)* | – | hands only | random | *15.42* | *22.98* | — | — | 55 / 60 | *1.268* | 5,043,694 | 152 |
+| `w4_xattn` | yes | mid-level, cross-attention (Person 2) | `ctc_b8_x8` | 15.52 | 22.95 | — | — | 35 / 43 | 1.331 | 6,712,046 | 312 |
+| `w4_xattn_noface` | masked | same | `ctc_b8_x8` | 15.47 | 23.02 | — | — | 49 / 57 | 1.271 | 6,712,046 | 311 |
+| `w4_concat` | yes | mid-level, concatenation | `ctc_b8_x8` | 15.72 | 23.06 | — | — | 54 / 60 | 1.268 | 5,527,022 | 271 |
+| `w4_early` | yes | early (raw frames) + cross-attention | random | 14.80 | 21.90 | — | — | 58 / 60 | 1.315 | – | 262 |
+| `w4_early_noface` | masked | same | random | 14.86 | 22.09 | — | — | 53 / 60 | 1.286 | – | 264 |
+| `w4_xattn_fix` | yes | cross-attention + fixes ¹ + gate bias 2.0 | `ctc_b8_x8` | 16.05 | 23.53 | — | — | 53 / 60 | 1.270 | 6,712,046 | 288 |
+| **`w4_concat_fix`** | **yes** | **concatenation + fixes ¹** | **`ctc_b8_x8`** | **15.79** | **23.20** | **— (Week 5)** | **— (Week 5)** | 56 / 60 | **1.256** | 5,527,022 | 288 |
+| ↳ **3 seeds (42, 1, 2; `_s1`, `_s2`)** | | | | **15.66 ± 0.15** (15.79 / 15.69 / 15.50) | **23.21 ± 0.16** (23.20 / 23.38 / 23.06) | | | 56, 56, 58 / 60 | **1.2525 ± 0.0036** (1.2564 / 1.2520 / 1.2492) | | |
+| `w4_v2` | yes | Person 2's pipeline as written ² | random | 9.08 | 15.11 | — | — | 36 / 44 | 1.481 | 3,772,910 | ≈ 250 |
+| `w4_v2_noface` | masked | same | random | 9.99 | 16.40 | — | — | 60 / 60 | 1.390 | 3,772,910 | ≈ 257 |
+| `w4_v2_enc` | yes | same + temporal encoder before the decoder | random | 10.81 | 17.17 | — | — | 40 / 48 | 1.436 | 5,352,942 | 370 |
+
+¹ Fixes against signer-specific face shortcuts: per-clip face normalisation (`face_norm="clip"`) + face dropout 0.5 in training.
+² Person 2's `temporal_alignment.py` + her `CrossAttentionFusion` as written (126 image-scaled hand values + 29 face + her 16-d frame-index encoding → 128), fused frames straight to the decoder.
+
+**Face ablation at test time** (same trained model, face masked, no retraining; `fusion_report`):
+
+| Run | Gate mean (1 = hands only) | Val CE with → masked | Val BLEU-4 with → masked |
+|---|---|---|---|
+| `w4_xattn` | 0.65 | 1.331 → 1.436 | 15.52 → 12.01 |
+| `w4_early` | 0.54 | 1.315 → 1.932 | 14.80 → 5.11 |
+| `w4_concat` | – | 1.268 → 1.276 | 15.72 → 15.43 |
+| `w4_xattn_fix` | 0.92 | 1.270 → 1.273 | 16.05 → 15.99 |
+| `w4_concat_fix` | – | 1.256 → 1.263 | 15.79 → 15.43 |
+| `w4_v2` | 0.48 | 1.481 → 1.876 | 9.08 → 3.26 |
+
+**Final multimodal vs hands only (3 seeds each, greedy):**
+
+| Metric | Week 3 hands only | `w4_concat_fix` | Difference | Welch t |
+|---|---|---|---|---|
+| Val CE ↓ | 1.2530 ± 0.0037 | 1.2525 ± 0.0036 | −0.0005 | ≈ −0.2 |
+| Val BLEU-4 | 15.38 ± 0.19 | 15.66 ± 0.15 | +0.28 | ≈ 2.0 |
+| Val chrF2 | 22.95 ± 0.18 | 23.21 ± 0.16 | +0.26 | ≈ 1.9 |
+
+- **Naive fusion hurts on unseen signers:** face vs face-masked control +0.060 (cross-attention), +0.029 (early), +0.091 (Person 2's pipeline) val CE, with *lower* training loss (epoch 30: 1.987 vs 2.031 for `w4_xattn` vs control). The face features carry signer identity (5 training signers), the same lesson as raw hand location in B3.
+- **Removing identity fixes the harm:** per-clip normalisation + face dropout bring `w4_xattn` 1.331 → 1.270 and `w4_concat` 1.268 → 1.256.
+- **Final: `w4_concat_fix`** — best val CE of all Week 4 runs, and the fixed model that actually uses the face (masked: −0.36 BLEU-4). Over 3 seeds it **ties** with hands-only on val CE and is **consistently slightly higher** on BLEU-4 / chrF2 (every seed above the hands-only mean), but not significant with 3 seeds (|t| ≈ 2 < 2.8).
+- `w4_xattn_fix` has the highest single-run BLEU-4 / chrF2, but its score barely changes with the face masked (gate 0.92), so the gain is not from the face.
+- **Person 2's pipeline is much weaker even without the face** (BLEU-4 9.99 vs 15.42 from scratch). A temporal encoder closes only ≈ 21% of the val-CE gap (`w4_v2_enc`), so the image-coordinate hand features are the main cause.
+- Dummy check: with a word shown only on the face, every fusion design gets it right (85–90% vs 55–57% without the face).
+- Time on GTX 1650: ≈ 250–370 s/epoch, ≈ 4–6 h per run (hands only ≈ 155 s).
+
+**Why the multimodal model ends up close to hands-only** (details: `docs/week4/week4_summary.md`, Section 8):
+
+The pipeline is not the reason: with a word shown only on the face (dummy data), every fusion design learns it. The reasons are in the data, the features and the metrics:
+
+| Reason | Explanation | Evidence |
+|---|---|---|
+| **Most of the information is in the hands** | The manual signs carry the content of the sentence; the face mainly adds markers (question, negation, intensity) that change only a small part of the Korean sentence. | Hands only already reaches 15.4 BLEU-4; the glosses (manual signs) cover the content words |
+| **Only 5 training signers** | Too few faces to separate facial grammar from the person's face. Without fixes the model learned identity (and got worse); after removing identity, little transferable face signal is left. | Face models fit train better but val worse (epoch 30: train CE 1.987 vs 2.031, val 1.360 vs 1.317) |
+| **The fixes limit face dependence on purpose** | Face dropout hides the face for half of the training clips; clip normalisation removes everything constant in a clip. This stops the overfitting but also limits how much the face can be used. | `w4_xattn_fix` gate 0.92; masking the face changes `w4_concat_fix` by only −0.36 BLEU-4 |
+| **Coarse face features** | 29 values per frame from tracking that can be noisy; the 4× time reduction pools each marker over 4 frames, so short or subtle markers may be lost. | – (likely cause, not tested) |
+| **The metrics barely see it** | A wrong question ending or negation changes a few characters out of a whole sentence; CE, BLEU-4 and chrF2 average over all characters and clips. | An error analysis on question / negation sentences would show it better (Week 5) |
+| **Generalisation to new signers is the shared bottleneck** | Hands only already has a large train–val gap (train BLEU-4 ≈ 27 vs val ≈ 16, A1). The face doesn't fix it: it is the same problem (too few signers), and the face makes it harder. | A1 fit check; overfitting above |
+| **The domain** | Mostly customer-service dialogue (requests, explanations, times, procedures), which may have few face-only markers. | – (likely cause, not tested) |
+
+**In one sentence:** the face carries little information that the hands don't already give, and with only 5 training signers the model can't learn that small part in a way that works for new people, so the multimodal model stays close to hands-only.
+
+### A1. Week 3: Transformer decoder on the CTC `HandEncoder` (b8, val 1,928) — final hands-only
 
 All runs: Week 2 `HandEncoder` (frame MLP → temporal conv → BiLSTM, 256) + Transformer decoder (3 layers, d_model 256, 4 heads, FF 1024, pre-LN, tied embeddings), Korean characters (1,006 tokens), label smoothing 0.1, dropout 0.3, augmentation on, 60 epochs, AdamW 5e-4 with 1-epoch warm-up, checkpoint = lowest val cross-entropy, seed 42. Scores with **greedy** decoding. Details and reasons: `docs/week3/week3_summary.md`.
 
@@ -94,7 +164,7 @@ All runs: Week 2 `HandEncoder` (frame MLP → temporal conv → BiLSTM, 256) + T
 - **The gloss (CTC) loss hurts translation:** +0.017 val CE from scratch, +0.062 with the pretrained encoder (4.6 and 16.5 seed SDs). It also slows learning. But learning to translate *improves* gloss recognition: WER 45.6 vs 47.91 ± 0.79 for the CTC-only model.
 - **Pretraining the encoder on glosses helps only without the CTC loss:** −0.015 val CE (3.9 seed SDs); BLEU-4 equal within noise. Best use of the glosses: pretrain, then translation only.
 - **Trajectory features** (wrist velocity + hand-to-hand position in hand-size units, signer-independent): slightly better on every metric (1.2–1.7 seed SDs), **no clear effect from one run**. Unlike raw location in B3 (Week 2), they don't hurt. The reference stays `norm="frame"`.
-- **Fit check** (1,928 train clips vs val, chosen run): train CE 0.714 vs val 1.252, train BLEU-4 26.87 vs val 15.60. No rising val loss in any run (no classic overfitting); part of the gap is the unseen val signers. Even on training clips BLEU-4 stays ≈ 27, which points to missing information (no face, no hand location). The CTC-loss runs fit **both** train and val worse (train BLEU-4 ≈ 20).
+- **Fit check** (1,928 train clips vs val, chosen run): train CE 0.714 vs val 1.252, train BLEU-4 26.87 vs val 15.60. No rising val loss in any run (no classic overfitting); part of the gap is the unseen val signers. Even on training clips BLEU-4 stays ≈ 27, which pointed to missing information (no face, no hand location); Week 4 (A0) shows the face adds only a little. The CTC-loss runs fit **both** train and val worse (train BLEU-4 ≈ 20).
 - Output variety ≈ 1,890 different outputs for 1,928 clips; repetition loops 3–17 (greedy).
 - Time on GTX 1650: ≈ 155–185 s/epoch, ≈ 2.6–3 h per run.
 
@@ -162,17 +232,19 @@ Same trend as b8 (+56% BLEU-4 from x1 to x4). Plot: `plots/learning_curve_gru.pn
 
 † `gru_v1` was scored on test once, early. It was **not** used to choose any setting.
 
-### A5. Planned rows (Weeks 3–5, b8 split, shared setting)
+### A5. Summary rows (b8 split, shared setting)
 
 | Model | Input | Val BLEU-4 | Val chrF2 | Test BLEU-4 | Test chrF2 | Run folder | Issue |
 |---|---|---|---|---|---|---|---|
 | GRU hands-only baseline | Hands | 10.39 | 17.11 | — | — | `gru_b8_x8_aug_do3` | #6 |
-| **Week 3 decoder on CTC `HandEncoder`, hands only (reference for fusion)** | Hands | **15.38 ± 0.19** (greedy) · 16.51 (beam 5) | **22.95 ± 0.18** (greedy) · 24.06 (beam 5) | — | — | `w3_hand_ctcinit_noctc` | #9 |
-| Early fusion | Hands + face | | | — | — | `fusion_early_v1` | #12 |
-| Cross-attention fusion | Hands + face | | | — | — | `fusion_xattn_v1` | #12 |
-| Cross-attention, shifted face | Hands + face (time-shifted) | | | — | — | `fusion_xattn_shift` | #15 |
+| Week 3 decoder on CTC `HandEncoder`, hands only | Hands | 15.38 ± 0.19 (greedy) · 16.51 (beam 5) | 22.95 ± 0.18 (greedy) · 24.06 (beam 5) | — | — | `w3_hand_ctcinit_noctc` | #9 |
+| Mid-level cross-attention fusion | Hands + face | 15.52 | 22.95 | — | — | `w4_xattn` | #12 |
+| Early fusion | Hands + face | 14.80 | 21.90 | — | — | `w4_early` | #12 |
+| Person 2's pipeline as written | Hands + face | 9.08 | 15.11 | — | — | `w4_v2` | #12 |
+| **Concatenation fusion + face fixes (final multimodal)** | **Hands + face** | **15.66 ± 0.15** (greedy) | **23.21 ± 0.16** (greedy) | **— (Week 5)** | **— (Week 5)** | `w4_concat_fix` | #12 |
+| Cross-attention, shifted face | Hands + face (time-shifted) | | | — | — | | #15 |
 
-Fusion rows are compared with the hands-only row of the **same model and setting**, so the face stream is the only difference: hand encoder initialised from `ctc_b8_x8`, translation loss only, the Week 3 decoder unchanged (`memory_dim` = fusion width), 60 epochs, beam 5, α = 1.0. The fusion module must be trained together with the decoder. This needs Person 2's face features for all 8 parts (sp_3–10), cut to the trimmed frames with `trim_face_to_hand.py`.
+Fusion rows are compared with the hands-only row of the **same model and setting** (and with their face-masked controls, A0), so the face stream is the only difference. Beam-5 scores for the final multimodal model come with the Week 5 decoding sweep.
 
 ### How Task A is scored
 
@@ -278,6 +350,11 @@ Plots: `plots/learning_curve_ctc.png`, `plots/learning_curve_ctc_seeds.png`.
 | Week 3 dummy end-to-end (synthetic hands, unseen dummy signer) | A | Val BLEU-4 96.40, chrF2 95.43, gloss WER 0.7 |
 | Week 3 bug found by the checks | A | Beam search stopped too early (dropped the final `?`); fixed before real training |
 | Trajectory features on 200 val clips | A | Values usable in 92–94% of frames, velocities ≈ 0.06–0.16 hand sizes/frame, 0% clipped |
+| Week 4 fusion checks (`models/fusion/test_fusion_integration.py`) | A | 19/19 (+ Week 3's 13/13): face loader and masks, same frames for both streams, aligned encoder steps, shapes, gate = 1 without face, face masked changes nothing, gradients in every part, CTC init into the hand branch only, overfit 8 sentences, face-only word, early fusion, Person 2's alignment on real-layout files |
+| Week 4 face-only word (dummy) | A | Identical hands, two sentences differing only by a raised brow: 8/8 with the face, 4/8 masked (mid, early, version 2) |
+| Week 4 dummy end-to-end (질문 shown only on the face) | A | 질문 correct: fusion 85–90%, hands only / face masked 50–57% |
+| Week 4 face coverage (b8) | A | Face file for 17,887 / 1,928 / 2,379 clips (100%); usable face on 99.7% / 99.1% / 99.8% of frames; 0 length mismatches |
+| Week 4 integration bug found by the checks | A | CTC-init refusal for early fusion was checked after loading the file; order fixed |
 
 ---
 
@@ -285,8 +362,8 @@ Plots: `plots/learning_curve_ctc.png`, `plots/learning_curve_ctc_seeds.png`.
 
 - **Test not scored yet** for the final models; done once, in Week 5, on the b8 test set (2,379 clips).
 - **One test signer (SJ) and 5 training signers:** the bigger test set makes the estimate more precise, not more general across signers. The signer gap is the main remaining error source for CTC.
-- **Seeds:** 3 seeds for `gru_v2_trim_frame`, `ctc_trim_frame`, all `ctc_big_*`, `gru_b8_x8`, `ctc_b8_x8` and the final Week 3 model (`w3_hand_ctcinit_noctc`). The final GRU (`gru_b8_x8_aug_do3`) and the ablation rows (including the other Week 3 runs) are single runs, so differences under about 2× the seed spread shouldn't be over-read.
+- **Seeds:** 3 seeds for `gru_v2_trim_frame`, `ctc_trim_frame`, all `ctc_big_*`, `gru_b8_x8`, `ctc_b8_x8`, the final Week 3 model (`w3_hand_ctcinit_noctc`) and the final Week 4 model (`w4_concat_fix`). The final GRU (`gru_b8_x8_aug_do3`) and the ablation rows (including the other Week 3 runs) are single runs, so differences under about 2× the seed spread shouldn't be over-read.
 - **Hand location not used:** `norm="frame"` centres each hand on its wrist and scales it in every frame, so the models see handshape and finger motion, not where the hands are, how they move through space, or where they are relative to each other. It was clearly best with 5 training signers. A signer-independent version (`norm="frame_traj"`: wrist velocity + hand-to-hand position) doesn't hurt and shows a slight positive trend (A1), but needs more seeds to confirm.
 - **8 of 10 NIKL parts used** (sp_1 and sp_2 are not). Translation is still improving at x8, so more parts would mainly help Task A.
-- **Face features:** the fusion models need Person 2's face features for sp_3–10, cut to the same trimmed frames.
+- **Face:** with 5 training signers the face features mostly encode identity; with identity removed the face adds only a little (A0). Only the final multimodal model has 3 seeds; the other Week 4 rows are single runs.
 - **Absolute scores are low** (BLEU-4 ≈ 10, WER ≈ 48): unseen signers, unseen sentences, a large sparse gloss vocabulary and free Korean translations all cap the scores.
