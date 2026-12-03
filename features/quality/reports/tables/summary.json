@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "coverage_scope": "COMPLETE",
+  "expected_labeled_samples": 22194,
+  "aligned_npz_found": 22194,
+  "aligned_npz_scanned_valid": 22194,
+  "aligned_npz_invalid": 0,
+  "aligned_npz_missing": 0,
+  "ignored_npz_without_split_label": 1046,
+  "split_counts": {
+    "train": 17887,
+    "val": 1928,
+    "test": 2379
+  },
+  "part_counts": {
+    "sp_10": 2905,
+    "sp_7": 2771,
+    "sp_8": 2769,
+    "sp_9": 2768,
+    "sp_3": 2729,
+    "sp_4": 2749,
+    "sp_5": 2750,
+    "sp_6": 2753
+  },
+  "flagged_npz_count": 22194,
+  "pixel_scale_hand_count": 22194,
+  "face_landmark_level_availability": "not measurable unless NPZ has landmark_valid_mask; face_mask only measures frame detection",
+  "quality_thresholds_are_heuristics": true,
+  "processed_npz_count": 22194,
+  "resumed_cached_npz_count": 22193,
+  "audit_elapsed_seconds": 5.156,
+  "download_progress_measured": false,
+  "errors": [],
+  "figures": [
+    "sequence_length_histogram.png",
+    "missingness_summary.png",
+    "split_part_counts.png",
+    "label_length_histogram.png"
+  ]
+}

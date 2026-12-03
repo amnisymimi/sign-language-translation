@@ -1,0 +1,4 @@
+﻿split,expected_labels,scanned_npz,coverage_pct,mean_frames,median_frames,mean_hand_missing_joint_pct,mean_face_missing_frame_pct,mean_alignment_missing_frame_pct,flagged_samples
+test,2379,2379,100.0,151.211,137.0,1.262,0.213,0.213,2379
+train,17887,17887,100.0,142.268,133.0,1.711,0.213,0.213,17887
+val,1928,1928,100.0,150.206,138.0,1.891,0.901,0.901,1928

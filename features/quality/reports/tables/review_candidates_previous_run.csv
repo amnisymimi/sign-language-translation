@@ -1,0 +1,9 @@
+﻿sample_id,split,part,frames,hand_missing_joint_pct,face_missing_frame_pct,face_invalid_feature_pct,alignment_missing_frame_pct,review_reason,source_population
+SXPAKOKS220767080,train,sp_3,78,0.763,20.513,21.309,20.513,face detection / alignment missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS220779820,train,sp_7,160,0.655,20.0,20.388,20.0,face feature values invalid >20% (edge case),"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS220835740,train,sp_9,62,2.995,20.968,21.135,20.968,face detection / alignment missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS220899020,train,sp_7,78,3.144,21.795,22.325,21.795,face detection / alignment missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS220977410,val,sp_6,86,0.221,22.093,22.574,22.093,face detection / alignment missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS221002080,train,sp_3,169,23.19,3.55,3.612,3.55,hand joint missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS221003620,train,sp_7,411,22.466,4.38,4.531,4.38,hand joint missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
+SXPAKOKS221039490,val,sp_4,88,0.649,28.409,28.997,28.409,face detection / alignment missingness >20%,"previous 22,193-valid-sample snapshot; verify against refreshed final per-sample CSV"
