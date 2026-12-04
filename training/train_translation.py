@@ -31,7 +31,7 @@ from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader, Dataset
 
 from features.manual.hand_features import augment, feature_dim, hand_features, load_hands, temporal_subsample
-from features.nonmanual.face_features import face_coverage, face_path, load_face
+from features.nonmanual.face_features import face_coverage, face_path, load_face, shift_face
 from features.nonmanual.nuhaa_inputs import FACIAL_DIM, MANUAL_DIM, nuhaa_clip
 from models.decoder.translation_decoder import (PAD, CharTokenizer, SignTranslationModel, beam_search,
                                                 greedy_decode, normalize_text, shift_targets,
@@ -96,6 +96,9 @@ class Config:
     face_norm: str = "none"          # "clip" = subtract each clip's mean face (keeps movements, drops identity)
     face_dropout: float = 0.0        # training only: hide the face for this share of whole clips
     fusion_gate_bias: Optional[float] = None   # cross-attention only: e.g. 2.0 = gate starts mostly on hands
+    # Week 5 (#15) timing test, evaluation only: move the face k frames against the hands (no retraining)
+    face_shift: int = 0              # +k = face k frames LATER than the hands (hands early); -k = face earlier (hands late)
+    face_shift_control: bool = False # True = no shift, only hide the same |k| edge frames a shift would lose
 
 
 # --------------------------------------------------------------------------------------------
@@ -209,6 +212,8 @@ class SignTextDataset(Dataset):
         else:
             # face row t = hand row t; augmentation picks the same frames for both streams
             face = load_face(face_path(self.c.face_dir, r["id"]), len(coords), self.c.face_norm)
+            if self.c.face_shift:
+                face = shift_face(face, self.c.face_shift, self.c.face_shift_control)
             if self.train and self.c.augment:
                 coords, valid, rot, zoom, idx = augment(coords, valid, return_index=True)
                 face = face[idx]
@@ -518,9 +523,10 @@ def train(split_dir, output, config=None, device="auto", limit=None):
     return output
 
 
-def load_run(run_dir, device="auto", face_dir=None, use_face=None):
+def load_run(run_dir, device="auto", face_dir=None, use_face=None, face_shift=0, face_shift_control=False):
     """face_dir: new location of the face NPZs if they moved. use_face=False: score a fusion model with
-    the face masked out (ablation without retraining)."""
+    the face masked out (ablation without retraining). face_shift=k: move the face k frames against the
+    hands (+k = face later); face_shift_control=True: only hide the edge frames that shift would lose."""
     device = _device(device)
     ck = torch.load(Path(run_dir) / "best.pt", map_location=device)
     config = Config(**ck["config"])
@@ -533,20 +539,33 @@ def load_run(run_dir, device="auto", face_dir=None, use_face=None):
         if config.fusion == "none":
             raise ValueError("use_face only applies to fusion models")
         model.encoder.use_face = config.use_face = bool(use_face)
+    if face_shift:
+        if config.fusion == "none":
+            raise ValueError("face_shift only applies to fusion models")
+        config.face_shift, config.face_shift_control = int(face_shift), bool(face_shift_control)
     return model.eval(), config, tok, gv, ck, device
 
 
+def shift_tag(face_shift=0, face_shift_control=False):
+    if not face_shift:
+        return ""
+    return f"_faceshift{int(face_shift):+d}" + ("_edgectrl" if face_shift_control else "")
+
+
 def evaluate_run(split_dir, run_dir, split="dev", beam=1, length_penalty=1.0, no_repeat_ngram=0,
-                 device="auto", allow_split_change=False, face_dir=None, use_face=None):
+                 device="auto", allow_split_change=False, face_dir=None, use_face=None, face_shift=0,
+                 face_shift_control=False):
     """Score a finished run. Use split="test" ONCE, after every choice (incl. decoding) is fixed on dev."""
-    model, config, tok, gv, ck, device = load_run(run_dir, device, face_dir, use_face)
+    model, config, tok, gv, ck, device = load_run(run_dir, device, face_dir, use_face, face_shift, face_shift_control)
     if split_fingerprint(split_dir) != ck["split_sha256"] and not allow_split_change:
         raise ValueError("split files changed since training")
     rows = read_split(Path(split_dir) / f"{split}.jsonl")
     scores, records = evaluate(model, make_loader(rows, tok, gv, config), tok, gv, config, device,
                                beam, length_penalty, no_repeat_ngram)
-    tag = f"{split}_beam{beam}_lp{length_penalty}_ng{no_repeat_ngram}" + ("_noface" if use_face is False else "")
-    scores.update(use_face=config.use_face if config.fusion != "none" else None, split=split, clips=len(rows), checkpoint_epoch=ck["epoch"], beam=beam,
+    tag = f"{split}_beam{beam}_lp{length_penalty}_ng{no_repeat_ngram}" + ("_noface" if use_face is False else "") \
+        + shift_tag(face_shift, face_shift_control)
+    scores.update(face_shift=int(face_shift), face_shift_control=bool(face_shift_control),
+                  use_face=config.use_face if config.fusion != "none" else None, split=split, clips=len(rows), checkpoint_epoch=ck["epoch"], beam=beam,
                   length_penalty=length_penalty, no_repeat_ngram=no_repeat_ngram)
     _write(Path(run_dir) / f"{tag}_scores.json", scores)
     _write(Path(run_dir) / f"{tag}_predictions.json", records)
