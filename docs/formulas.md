@@ -1,8 +1,10 @@
-# Formulas used in the project (Weeks 1–3)
+# Formulas used in the project (Weeks 1–5)
 
 Every formula behind the features, models, losses, training, decoding and scores, in the order the data flows through the pipeline. Where possible, each one comes with an example from our own runs.
 
-**Notation:** $`T`$ = number of video frames · $`t`$ = frame (or step) index · $`B`$ = batch size · $`V`$ = vocabulary size (1,006 characters) · $`G`$ = gloss vocabulary (5,165) · $`d`$ = model width (256) · $`\mathbf{p}`$ = a 2-D keypoint $`(x, y)`$ in pixels · $`\log`$ = natural logarithm.
+**Notation:** $`T`$ = number of video frames · $`t`$ = frame (or step) index · $`B`$ = batch size · $`V`$ = vocabulary size (1,006 characters) · $`G`$ = gloss vocabulary (5,165) · $`d`$ = model width (256) · $`\mathbf{p}`$ = a 2-D keypoint $`(x, y)`$ in pixels · $`\log`$ = natural logarithm · $`\sigma(z) = 1/(1+e^{-z})`$ = sigmoid · $`\odot`$ = element-wise product.
+
+Sections 1–8: Weeks 1–3 (hands-only models). Section 9: Week 4 (face features and fusion). Section 10: Week 5 (final evaluation, timing test, signer-identity probe).
 
 ---
 
@@ -519,6 +521,194 @@ measured on 1,928 training clips without augmentation or label smoothing. *Examp
 
 ---
 
+## 9. Face features and fusion (Week 4)
+
+### 9.1 Face input per frame
+
+Person 2's `X_face_normalized`: 29 values per frame on a fixed scale (blendshapes 0..1, head angles ÷ 90°, head rates ÷ 180°/s), plus one flag:
+
+```math
+\mathbf{f}_t = \big[\,x_{t,1}, \dots, x_{t,29},\ u_t\,\big] \in \mathbb{R}^{30}, \qquad u_t = \mathbf{1}[\text{face usable on frame } t]
+```
+
+Values that are missing or invalid are set to 0, and a clip with no face file gets $`\mathbf{f}_t = \mathbf{0}`$ for all $`t`$. Frame $`t`$ of the face is the same video frame as frame $`t`$ of the hands (trimmed to the same frames).
+
+### 9.2 Per-clip face normalisation (`face_norm="clip"`, Week 4 fix)
+
+For each feature $`k`$ except the 3 head-rate columns, subtract its mean over the clip's usable frames $`\mathcal{U}_k = \{t : x_{t,k}\ \text{valid}\}`$:
+
+```math
+\tilde{x}_{t,k} = x_{t,k} - \frac{1}{|\mathcal{U}_k|}\sum_{t' \in \mathcal{U}_k} x_{t',k} \qquad (k \notin \text{rate columns})
+```
+
+**Effect:** what stays constant in a clip (resting face, usual head angle, camera angle) becomes 0; what moves (a brow raise, mouth opening, head tilt) is kept. The head rates are already changes, so they are not shifted.
+
+### 9.3 Face dropout (training only, $`q = 0.5`$)
+
+For each training clip, with probability $`q`$ the whole face is hidden:
+
+```math
+\mathbf{f}_t \leftarrow \delta\,\mathbf{f}_t \quad \forall t, \qquad \delta \sim \text{Bernoulli}(1 - q)
+```
+
+Flag $`u_t = 0`$ then marks the face as missing, so the model must also translate from the hands alone and can't lean on the face as a shortcut.
+
+### 9.4 Face mask after downsampling
+
+Both encoders shorten the sequence 4× (two max-pools of size 2), so $`S = \lceil\lceil T/2\rceil/2\rceil`$ steps. A step counts as having a face if any of its frames does:
+
+```math
+v^{\text{face}}_s = \max_{t \in \text{step } s} u_t
+```
+
+### 9.5 Concatenation fusion (final model `w4_concat_fix`)
+
+With $`\mathbf{h}_s \in \mathbb{R}^{256}`$ from the hand encoder and $`\mathbf{g}_s \in \mathbb{R}^{128}`$ from the face encoder (same architecture as the hand encoder, smaller width):
+
+```math
+\mathbf{z}_s = \text{Dropout}\Big(\text{GELU}\big(\text{LN}\big(W\,[\,\mathbf{h}_s\ ;\ v^{\text{face}}_s\,\mathbf{g}_s\,] + \mathbf{b}\big)\big)\Big) \in \mathbb{R}^{256}
+```
+
+A step without a face contributes zeros on the face side. The decoder gets the same width (256) as the hands-only model, so the face is the only difference.
+
+### 9.6 Cross-attention fusion with gate (Person 2's module)
+
+Both streams are projected to $`d = 256`$ (Linear + LayerNorm) and given sinusoidal positions: $`\mathbf{m}_s`$ (hands), $`\mathbf{n}_s`$ (face). Each attends to the other (multi-head attention, Section 3.5; invalid steps masked):
+
+```math
+\mathbf{c}^{m}_s = \text{Attn}(\mathbf{m}_s;\ \mathbf{n}, \mathbf{n}), \qquad \mathbf{c}^{n}_s = \text{Attn}(\mathbf{n}_s;\ \mathbf{m}, \mathbf{m})
+```
+
+```math
+\mathbf{M}_s = \text{LN}(\mathbf{m}_s + \mathbf{c}^{m}_s), \qquad \mathbf{N}_s = \text{LN}(\mathbf{n}_s + \mathbf{c}^{n}_s)
+```
+
+**Gate** (per step and per dimension), forced to 1 where the face is missing and 0 where the hands are missing:
+
+```math
+\mathbf{G}_s = \sigma\big(W_g[\,\mathbf{M}_s\ ;\ \mathbf{N}_s\,] + \mathbf{b}_g\big), \qquad \mathbf{F}_s = \mathbf{G}_s \odot \mathbf{M}_s + (1 - \mathbf{G}_s)\odot \mathbf{N}_s
+```
+
+```math
+\mathbf{z}_s = \text{LN}\big(\mathbf{F}_s + \text{FFN}(\mathbf{F}_s)\big)
+```
+
+$`\mathbf{G} = 1`$ means "hands only". Week 4 fix `gate_bias = 2`: the gate starts at $`\sigma(2) \approx 0.88`$ (mostly hands), so the face has to earn its share. *Example:* mean gate of `w4_xattn_fix` on dev = 0.92.
+
+### 9.7 Face masked at test time (control)
+
+The same trained model, with $`v^{\text{face}}_s = 0`$ for every step (so the face side is 0 in concatenation, and $`\mathbf{G} = 1`$ in cross-attention). Nothing is retrained, so any change in score comes from the face input alone.
+
+---
+
+## 10. Final evaluation and analysis (Week 5)
+
+### 10.1 Corpus scores from sentence statistics
+
+BLEU and chrF are not averages of sentence scores: they are computed from **sums** of counts over all sentences. For sentence $`i`$, store its counts $`\mathbf{a}_i`$:
+- BLEU: output length, reference length, matched and total n-grams for $`n = 1..4`$ (10 numbers);
+- chrF: output n-grams, reference n-grams and matches for $`n = 1..6`$ (18 numbers).
+
+Then
+
+```math
+\text{score}(\text{set } I) = f\Big(\sum_{i \in I} \mathbf{a}_i\Big)
+```
+
+with $`f`$ the formulas of Sections 7.1 / 7.2. This gives exactly sacreBLEU's corpus score (checked on every run, difference < $`10^{-6}`$) and makes resampling fast.
+
+### 10.2 Paired bootstrap (Koehn 2004)
+
+Systems A and B are scored on the **same** $`N = 2{,}379`$ test clips. Repeat $`R = 1{,}000`$ times: draw $`N`$ clip indices with replacement, $`I^{*}_r`$, and compute
+
+```math
+\Delta^{*}_r = \text{score}_B(I^{*}_r) - \text{score}_A(I^{*}_r)
+```
+
+```math
+\text{95\% CI} = \big[\,Q_{2.5\%}(\Delta^{*}),\ Q_{97.5\%}(\Delta^{*})\,\big], \qquad p = \frac{1 + \#\{r : \Delta^{*}_r \le 0\}}{1 + R}
+```
+
+$`p`$ = how often B is not better when the test set is redrawn (one-sided). *Example (seed 1, BLEU-4, face vs hands):* $`\Delta = +0.53`$, CI $`[0.07, 1.05]`$, $`p = 0.015`$.
+
+### 10.3 Welch's t (3 seeds vs 3 seeds)
+
+```math
+t = \frac{\bar{x}_B - \bar{x}_A}{\sqrt{s_A^2/n_A + s_B^2/n_B}}
+```
+
+with $`\bar{x}`$, $`s`$ from Section 8.1 and $`n_A = n_B = 3`$. Degrees of freedom (Welch–Satterthwaite):
+
+```math
+\nu = \frac{\big(s_A^2/n_A + s_B^2/n_B\big)^2}{\dfrac{(s_A^2/n_A)^2}{n_A - 1} + \dfrac{(s_B^2/n_B)^2}{n_B - 1}} \approx 4
+```
+
+Two-sided $`p < 0.05`$ needs $`|t| > 2.78`$ at $`\nu = 4`$. *Example (test BLEU-4, beam 5):* hands 18.05 ± 0.27, face 18.20 ± 0.26 → $`t = \frac{0.15}{0.215} \approx 0.70`$: no difference.
+
+### 10.4 Marker precision, recall and F1
+
+For a marker (question = sentence ends with `?`; negation = contains 안 / 않 / 못 / 없 / 아니 / 말고 / 마세요), with TP / FP / FN counted per clip (marker in reference and output / only output / only reference):
+
+```math
+P = \frac{\text{TP}}{\text{TP} + \text{FP}}, \qquad R = \frac{\text{TP}}{\text{TP} + \text{FN}}, \qquad F_1 = \frac{2PR}{P + R}
+```
+
+*Example (question, test, mean of 3 seeds):* face 0.622, face masked 0.595, hands only 0.584.
+
+### 10.5 Exact McNemar test
+
+Compare two systems clip by clip (marker right or wrong). Only the clips where they disagree count: $`b`$ = only A right, $`c`$ = only B right, $`n = b + c`$. If the systems were equally good, $`b \sim \text{Binomial}(n, \tfrac12)`$:
+
+```math
+p = \min\Big(1,\ 2\sum_{i=0}^{\min(b,c)} \binom{n}{i}\, 2^{-n}\Big)
+```
+
+*Example (seed 42, question, face masked vs face):* $`b = 58`$, $`c = 94`$ → $`p = 0.004`$.
+
+### 10.6 Face time shift and edge control
+
+Move the face $`k`$ frames against the hands (test time only; 30 fps, so 1 frame ≈ 33 ms). Frames with no face afterwards get $`\mathbf{0}`$ (flag 0):
+
+```math
+\mathbf{f}^{(k)}_t = \begin{cases} \mathbf{f}_{t-k} & 0 \le t - k \lt T \\ \mathbf{0} & \text{otherwise} \end{cases}
+```
+
+$`k \gt 0`$: face later (hands early); the face of the last $`k`$ frames is pushed out. $`k \lt 0`$: face earlier (hands late); the last $`|k|`$ positions are empty.
+
+**Edge control** (no move, same number of frames hidden as the shift empties):
+
+```math
+\mathbf{f}^{(k,\text{ctrl})}_t = \begin{cases} \mathbf{0} & k \gt 0,\ t \lt k \quad \text{or} \quad k \lt 0,\ t \ge T + k \\ \mathbf{f}_t & \text{otherwise} \end{cases}
+```
+
+*Example (question F1, mean of 3 seeds):* normal 0.622 · hide last 1 s (control −32) 0.589 · hide first 1 s (control +32) 0.619 · face 1 s late (+32) 0.577.
+
+### 10.7 Signer-identity probe
+
+**Clip summary** (input features): mean and standard deviation of each feature over the clip's usable frames $`\mathcal{U}`$:
+
+```math
+\boldsymbol{\phi} = \Big[\ \frac{1}{|\mathcal{U}|}\sum_{t \in \mathcal{U}} \mathbf{x}_t\ ;\ \ \sqrt{\frac{1}{|\mathcal{U}|}\sum_{t \in \mathcal{U}} (\mathbf{x}_t - \bar{\mathbf{x}})^2}\ \Big]
+```
+
+(29 face features → 58 values; 170 hand features → 340). For a trained encoder: the mean of its outputs over the valid steps, $`\boldsymbol{\phi} = \frac{1}{S}\sum_{s} \mathbf{h}_s`$.
+
+**Classifier** (multinomial logistic regression on standardised $`\boldsymbol{\phi}`$, L2 penalty $`C = 1`$), over the $`K = 8`$ signers:
+
+```math
+P(\text{signer} = k \mid \boldsymbol{\phi}) = \frac{\exp(\mathbf{w}_k^\top \boldsymbol{\phi} + b_k)}{\sum_{j=1}^{K} \exp(\mathbf{w}_j^\top \boldsymbol{\phi} + b_j)}
+```
+
+**Score**: 5-fold cross-validation grouped by sentence (no sentence in both the fitting and the scoring part), then balanced accuracy = mean recall over signers, so a signer with many clips doesn't dominate:
+
+```math
+\text{BAcc} = \frac{1}{K}\sum_{k=1}^{K} \frac{\#\{\text{clips of signer } k \text{ predicted as } k\}}{\#\{\text{clips of signer } k\}}, \qquad \text{chance} = \frac{1}{K} = 12.5\%
+```
+
+*Examples:* raw face 99.8% · face encoder without fix 92.6% · with fix 71.5% · hand encoder 32.8%.
+
+---
+
 ## References
 
 1. Vaswani, A., et al. (2017). Attention Is All You Need. *NeurIPS*. (scaled dot-product and multi-head attention, positional encoding, warm-up)
@@ -537,3 +727,8 @@ measured on 1,928 training clips without augmentation or label smoothing. *Examp
 14. Popović, M. (2015). chrF: character n-gram F-score for automatic MT evaluation. *WMT*.
 15. Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. *WMT*. (sacreBLEU)
 16. Camgoz, N. C., et al. (2020). Sign Language Transformers. *CVPR*. (joint CTC + translation)
+17. Koehn, P. (2004). Statistical Significance Tests for Machine Translation Evaluation. *EMNLP*. (paired bootstrap)
+18. Welch, B. L. (1947). The Generalization of "Student's" Problem when Several Different Population Variances are Involved. *Biometrika*.
+19. McNemar, Q. (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. *Psychometrika*.
+20. Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
+21. Alain, G., & Bengio, Y. (2017). Understanding Intermediate Layers Using Linear Classifier Probes. *ICLR Workshop*. (probing)
