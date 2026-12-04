@@ -1,0 +1,7 @@
+﻿seed,comparison,only_A_right,only_B_right,p_two_sided
+42,face vs hands (question),113,162,0.0037191337606511344
+42,face vs face masked (question),58,94,0.0043709380726187535
+1,face vs hands (question),137,149,0.515476933427098
+1,face vs face masked (question),54,65,0.35935826390511105
+2,face vs hands (question),108,144,0.02727041690722833
+2,face vs face masked (question),51,73,0.05887587328073501

@@ -1,0 +1,26 @@
+﻿check,ok,detail
+train clips = 17887 (Person 1's audit),True,17887
+dev clips = 1928 (Person 1's audit),True,1928
+test clips = 2379 (Person 1's audit),True,2379
+no clip in both train and dev,True,0
+no clip in both train and test,True,0
+no clip in both dev and test,True,0
+w3_hand_ctcinit_noctc: trained on this split,True,ffb4bf2ae86f
+w3_hand_ctcinit_noctc: best.pt present,True,
+w3_hand_ctcinit_noctc: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+w3_hand_ctcinit_noctc_s1: trained on this split,True,ffb4bf2ae86f
+w3_hand_ctcinit_noctc_s1: best.pt present,True,
+w3_hand_ctcinit_noctc_s1: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+w3_hand_ctcinit_noctc_s2: trained on this split,True,ffb4bf2ae86f
+w3_hand_ctcinit_noctc_s2: best.pt present,True,
+w3_hand_ctcinit_noctc_s2: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+w4_concat_fix: trained on this split,True,ffb4bf2ae86f
+w4_concat_fix: best.pt present,True,
+w4_concat_fix: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+w4_concat_fix_s1: trained on this split,True,ffb4bf2ae86f
+w4_concat_fix_s1: best.pt present,True,
+w4_concat_fix_s1: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+w4_concat_fix_s2: trained on this split,True,ffb4bf2ae86f
+w4_concat_fix_s2: best.pt present,True,
+w4_concat_fix_s2: hands normalised per frame (Person 1's pixel-scale warning),True,frame
+Person 1's review candidates in test,True,0 of 8 (train/val only -> test unchanged)
