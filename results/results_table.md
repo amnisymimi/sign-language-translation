@@ -15,8 +15,8 @@ There are two tasks with different metrics, so they are kept in **separate table
 
 | Task | Final model | Split | Val/dev score | Test | Run folder |
 |---|---|---|---|---|---|
-| **A. Translation** | **Week 3:** CTC `HandEncoder` (initialised from `ctc_b8_x8`) + Transformer decoder, translation loss only | b8 x8 | BLEU-4 **16.51**, chrF2 **24.06** (beam 5); greedy **15.38 ± 0.19** / **22.95 ± 0.18** (3 seeds) | — (Week 5) | `results/translation/b8/w3_hand_ctcinit_noctc` |
-| **A. Translation, hands + face (Week 4)** | Same as above + face encoder, **concatenation fusion**, per-clip face normalisation, face dropout 0.5 (`w4_concat_fix`) | b8 x8 | greedy **15.66 ± 0.15** / **23.21 ± 0.16** (3 seeds); val CE 1.2525 ± 0.0036 (ties hands-only) | — (Week 5) | `results/translation/b8/w4_concat_fix` (+ `_s1`, `_s2`) |
+| **A. Translation** | **Week 3:** CTC `HandEncoder` (initialised from `ctc_b8_x8`) + Transformer decoder, translation loss only | b8 x8 | BLEU-4 **16.51**, chrF2 **24.06** (beam 5); greedy **15.38 ± 0.19** / **22.95 ± 0.18** (3 seeds) | beam 5 **18.05 ± 0.27** / **25.40 ± 0.17**; greedy 16.94 ± 0.34 / 24.10 ± 0.28 (3 seeds) | `results/translation/b8/w3_hand_ctcinit_noctc` |
+| **A. Translation, hands + face (Week 4)** | Same as above + face encoder, **concatenation fusion**, per-clip face normalisation, face dropout 0.5 (`w4_concat_fix`) | b8 x8 | greedy **15.66 ± 0.15** / **23.21 ± 0.16** (3 seeds); val CE 1.2525 ± 0.0036 (ties hands-only) | beam 5 **18.20 ± 0.26** / **25.49 ± 0.18**; greedy 16.95 ± 0.23 / 24.13 ± 0.17 (3 seeds); ties hands-only (t = 0.70) | `results/translation/b8/w4_concat_fix` (+ `_s1`, `_s2`) |
 | *(earlier A reference)* | GRU + Bahdanau attention | b8 x8 | BLEU-4 10.39, chrF2 17.11 (seed 42) | — | `results/gru/b8/gru_b8_x8_aug_do3` |
 | **B. Gloss recognition** | BiLSTM + CTC | b8 x8 | WER **47.91 ± 0.79** (3 seeds) | — (Week 5) | `results/ctc/b8/ctc_b8_x8` |
 
@@ -30,7 +30,7 @@ There are two tasks with different metrics, so they are kept in **separate table
 | Stopping | Early stopping on val/dev loss; checkpoint by val BLEU-4 (GRU) / **lowest val cross-entropy (Week 3 decoder)** / dev WER (B) |
 | Week 3 decoding | Beam 5, length penalty α = 1.0, no n-gram blocking (chosen on val) |
 
-The final Weeks 1–3 runs include `best.pt`; **Week 4 checkpoints are kept locally** (not in the repository; backup on the team Drive). The test set is scored **once**, in Week 5, on the final models only.
+The final Weeks 1–3 runs include `best.pt`; **Week 4 checkpoints are kept locally** (not in the repository; backup on the team Drive). The test set was scored **once**, in Week 5, on the two final translation models only (`results/final/`).
 
 **Folder layout (`results/`):**
 
@@ -93,7 +93,7 @@ All runs: the Week 3 setting (Transformer decoder, translation loss only, label 
 | `w4_early` | yes | early (raw frames) + cross-attention | random | 14.80 | 21.90 | — | — | 58 / 60 | 1.315 | – | 262 |
 | `w4_early_noface` | masked | same | random | 14.86 | 22.09 | — | — | 53 / 60 | 1.286 | – | 264 |
 | `w4_xattn_fix` | yes | cross-attention + fixes ¹ + gate bias 2.0 | `ctc_b8_x8` | 16.05 | 23.53 | — | — | 53 / 60 | 1.270 | 6,712,046 | 288 |
-| **`w4_concat_fix`** | **yes** | **concatenation + fixes ¹** | **`ctc_b8_x8`** | **15.79** | **23.20** | **— (Week 5)** | **— (Week 5)** | 56 / 60 | **1.256** | 5,527,022 | 288 |
+| **`w4_concat_fix`** | **yes** | **concatenation + fixes ¹** | **`ctc_b8_x8`** | **15.79** | **23.20** | **17.00** | **24.15** | 56 / 60 | **1.256** | 5,527,022 | 288 |
 | ↳ **3 seeds (42, 1, 2; `_s1`, `_s2`)** | | | | **15.66 ± 0.15** (15.79 / 15.69 / 15.50) | **23.21 ± 0.16** (23.20 / 23.38 / 23.06) | | | 56, 56, 58 / 60 | **1.2525 ± 0.0036** (1.2564 / 1.2520 / 1.2492) | | |
 | `w4_v2` | yes | Person 2's pipeline as written ² | random | 9.08 | 15.11 | — | — | 36 / 44 | 1.481 | 3,772,910 | ≈ 250 |
 | `w4_v2_noface` | masked | same | random | 9.99 | 16.40 | — | — | 60 / 60 | 1.390 | 3,772,910 | ≈ 257 |
@@ -155,7 +155,7 @@ All runs: Week 2 `HandEncoder` (frame MLP → temporal conv → BiLSTM, 256) + T
 |---|---|---|---|---|---|---|---|---|---|---|
 | `w3_hand_noctc` | random | translation | 15.42 | 22.98 | — | — | 55 / 60 | 1.268 | – | 5,043,694 |
 | `w3_hand_v1` | random | translation + CTC | 13.23 | 20.51 | — | — | 60 / 60 | 1.285 | 45.6 | 6,371,099 |
-| **`w3_hand_ctcinit_noctc`** | **`ctc_b8_x8`** | **translation** | **15.60** | **23.14** | **— (Week 5)** | **— (Week 5)** | 60 / 60 | **1.252** | – | 5,043,694 |
+| **`w3_hand_ctcinit_noctc`** | **`ctc_b8_x8`** | **translation** | **15.60** | **23.14** | **17.31** | **24.37** | 60 / 60 | **1.252** | – | 5,043,694 |
 | ↳ **3 seeds (42, 1, 2; `_s1`, `_s2`)** | | | **15.38 ± 0.19** (15.60 / 15.29 / 15.25) | **22.95 ± 0.18** | | | | **1.253 ± 0.004** | | |
 | `w3_hand_ctcinit` | `ctc_b8_x8` | translation + CTC | 12.17 | 19.26 | — | — | 60 / 60 | 1.315 | 48.5 | 6,371,099 |
 | `w3_hand_traj` (`norm="frame_traj"`, 176 inputs) | `ctc_b8_x8` | translation | 15.62 | 23.25 | — | — | 60 / 60 | 1.249 | – | 5,045,230 |
@@ -237,14 +237,15 @@ Same trend as b8 (+56% BLEU-4 from x1 to x4). Plot: `plots/learning_curve_gru.pn
 | Model | Input | Val BLEU-4 | Val chrF2 | Test BLEU-4 | Test chrF2 | Run folder | Issue |
 |---|---|---|---|---|---|---|---|
 | GRU hands-only baseline | Hands | 10.39 | 17.11 | — | — | `gru_b8_x8_aug_do3` | #6 |
-| Week 3 decoder on CTC `HandEncoder`, hands only | Hands | 15.38 ± 0.19 (greedy) · 16.51 (beam 5) | 22.95 ± 0.18 (greedy) · 24.06 (beam 5) | — | — | `w3_hand_ctcinit_noctc` | #9 |
+| Week 3 decoder on CTC `HandEncoder`, hands only | Hands | 15.38 ± 0.19 (greedy) · 16.51 (beam 5) | 22.95 ± 0.18 (greedy) · 24.06 (beam 5) | **18.05 ± 0.27** (beam 5) · 16.94 ± 0.34 (greedy) | **25.40 ± 0.17** (beam 5) · 24.10 ± 0.28 (greedy) | `w3_hand_ctcinit_noctc` | #9 |
 | Mid-level cross-attention fusion | Hands + face | 15.52 | 22.95 | — | — | `w4_xattn` | #12 |
 | Early fusion | Hands + face | 14.80 | 21.90 | — | — | `w4_early` | #12 |
 | Person 2's pipeline as written | Hands + face | 9.08 | 15.11 | — | — | `w4_v2` | #12 |
-| **Concatenation fusion + face fixes (final multimodal)** | **Hands + face** | **15.66 ± 0.15** (greedy) | **23.21 ± 0.16** (greedy) | **— (Week 5)** | **— (Week 5)** | `w4_concat_fix` | #12 |
-| Cross-attention, shifted face | Hands + face (time-shifted) | | | — | — | | #15 |
+| **Concatenation fusion + face fixes (final multimodal)** | **Hands + face** | **15.66 ± 0.15** (greedy) · 16.93 (beam 5, seed 42) | **23.21 ± 0.16** (greedy) · 24.54 (beam 5, seed 42) | **18.20 ± 0.26** (beam 5) · 16.95 ± 0.23 (greedy) | **25.49 ± 0.18** (beam 5) · 24.13 ± 0.17 (greedy) | `w4_concat_fix` | #12 |
+| Final multimodal, face masked at test | Hands (face removed) | 15.43 (greedy, seed 42) | 22.83 (greedy, seed 42) | 18.21 ± 0.33 (beam 5) · 16.90 ± 0.19 (greedy) | 25.48 ± 0.25 (beam 5) · 24.13 ± 0.17 (greedy) | `w4_concat_fix` | #15 |
+| Final multimodal, face shifted ±1 s at test (`w4_concat_fix`, 3 seeds) | Hands + face (face −32 / +32 frames) | | | 18.12 ± 0.33 / 18.01 ± 0.27 (beam 5) | 25.35 ± 0.26 / 25.27 ± 0.21 (beam 5) | `w4_concat_fix` (`*_faceshift±32_*`) | #15 |
 
-Fusion rows are compared with the hands-only row of the **same model and setting** (and with their face-masked controls, A0), so the face stream is the only difference. Beam-5 scores for the final multimodal model come with the Week 5 decoding sweep.
+Fusion rows are compared with the hands-only row of the **same model and setting** (and with their face-masked controls, A0), so the face stream is the only difference. **Test (Week 5, #15):** hands + face **ties** hands only (BLEU-4 +0.15, t = 0.70; chrF2 +0.08, t = 0.59), and masking the face changes nothing (−0.01 / 0.00). The face shows only in question marking: question F1 0.622 (face) vs 0.595 (face masked) vs 0.584 (hands only), same direction in all 3 seeds, significant in 1–2. Details: `docs/week5/week5_summary.md`, all tables: `results/final/week5_tables.md`.
 
 ### How Task A is scored
 
@@ -360,7 +361,8 @@ Plots: `plots/learning_curve_ctc.png`, `plots/learning_curve_ctc_seeds.png`.
 
 ## Limitations shared by both tasks
 
-- **Test not scored yet** for the final models; done once, in Week 5, on the b8 test set (2,379 clips).
+- **Test scored once** (Week 5) for the two final translation models only (3 seeds each, `results/final/`). The GRU baseline and the CTC gloss model were not scored on test.
+- **Dev vs test:** Week 4's face effect on dev (masking the face: −0.36 BLEU-4) is gone on test (+0.01), likely partly because `w4_concat_fix` was chosen on dev from 8 designs. Compare models within one split only (test scores are ≈ 1.3–1.6 BLEU-4 higher than dev for every model).
 - **One test signer (SJ) and 5 training signers:** the bigger test set makes the estimate more precise, not more general across signers. The signer gap is the main remaining error source for CTC.
 - **Seeds:** 3 seeds for `gru_v2_trim_frame`, `ctc_trim_frame`, all `ctc_big_*`, `gru_b8_x8`, `ctc_b8_x8`, the final Week 3 model (`w3_hand_ctcinit_noctc`) and the final Week 4 model (`w4_concat_fix`). The final GRU (`gru_b8_x8_aug_do3`) and the ablation rows (including the other Week 3 runs) are single runs, so differences under about 2× the seed spread shouldn't be over-read.
 - **Hand location not used:** `norm="frame"` centres each hand on its wrist and scales it in every frame, so the models see handshape and finger motion, not where the hands are, how they move through space, or where they are relative to each other. It was clearly best with 5 training signers. A signer-independent version (`norm="frame_traj"`: wrist velocity + hand-to-hand position) doesn't hurt and shows a slight positive trend (A1), but needs more seeds to confirm.
