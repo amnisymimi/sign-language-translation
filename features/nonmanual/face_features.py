@@ -82,6 +82,30 @@ def load_face(path, num_frames, norm="none"):
     return out
 
 
+def shift_face(face, k, control=False):
+    """Week 5 timing test. face: (T, 30) from load_face, row t = hand row t.
+    k > 0: the face arrives k frames LATER than the hands (= hands early); k < 0: face earlier (= hands late).
+    Frames with no face after the move get zeros + flag 0, exactly like frames with a missing face.
+    control=True: no move, only hide the same |k| frames at the edge that the move would lose
+    (separates "wrong timing" from "less face")."""
+    k = int(k)
+    T = len(face)
+    out = np.zeros_like(face)
+    if k == 0 or abs(k) >= T:
+        return face.copy() if k == 0 else out
+    if control:
+        if k > 0:
+            out[k:] = face[k:]
+        else:
+            out[:T + k] = face[:T + k]
+        return out
+    if k > 0:
+        out[k:] = face[:T - k]
+    else:
+        out[:T + k] = face[-k:]
+    return out
+
+
 @lru_cache(maxsize=None)
 def face_index(face_dir):
     """{video_id: path} for every NPZ under face_dir, subfolders included
